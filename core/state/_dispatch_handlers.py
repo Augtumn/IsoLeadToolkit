@@ -528,18 +528,19 @@ def dispatch_action(store: Any, action: dict[str, Any]) -> None:
 
     elif action_type == "ADD_SELECTED_INDICES":
         indices = _to_index_set(action.get("indices", []))
-        store._snapshot["selected_indices"].update(indices)
+        store._snapshot["selected_indices"] = store._snapshot["selected_indices"] | indices
 
     elif action_type == "REMOVE_SELECTED_INDICES":
         indices = _to_index_set(action.get("indices", []))
-        for index in indices:
-            store._snapshot["selected_indices"].discard(index)
+        # Rebind rather than mutate in place: dispatch's rollback holds a shallow copy, so a shared
+        # set cannot be undone - the rebinding is what makes a failed action genuinely roll back.
+        store._snapshot["selected_indices"] = store._snapshot["selected_indices"] - indices
 
     elif action_type == "CLEAR_SELECTED_INDICES":
-        store._snapshot["selected_indices"].clear()
+        store._snapshot["selected_indices"] = set()
 
     elif action_type == "CLEAR_SELECTION":
-        store._snapshot["selected_indices"].clear()
+        store._snapshot["selected_indices"] = set()
         store._snapshot["selection_mode"] = False
 
 
