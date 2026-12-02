@@ -10,6 +10,7 @@ from .fields import snapshot_from_state, snapshot_from_store
 from ._normalizers import (
     _normalize_active_subset_indices,
     _normalize_visible_groups,
+    _payload_copy,
     sync_state_store_to_app,
 )
 
@@ -271,7 +272,7 @@ class StateStore:
             "overlay_artists": dict(self._snapshot["overlay_artists"]),
             "last_embedding": self._snapshot["last_embedding"],
             "last_embedding_type": str(self._snapshot["last_embedding_type"]),
-            "selected_isochron_data": self._snapshot["selected_isochron_data"],
+            "selected_isochron_data": _payload_copy(self._snapshot["selected_isochron_data"]),
             "embedding_task_token": int(self._snapshot["embedding_task_token"]),
             "embedding_task_running": bool(self._snapshot["embedding_task_running"]),
             "marginal_axes": self._snapshot["marginal_axes"],
@@ -298,8 +299,8 @@ class StateStore:
             "legend_last_handles": self._snapshot["legend_last_handles"],
             "legend_last_labels": self._snapshot["legend_last_labels"],
             "saved_themes": dict(self._snapshot["saved_themes"]),
-            "ml_last_result": self._snapshot["ml_last_result"],
-            "ml_last_model_meta": self._snapshot["ml_last_model_meta"],
+            "ml_last_result": _payload_copy(self._snapshot["ml_last_result"]),
+            "ml_last_model_meta": _payload_copy(self._snapshot["ml_last_model_meta"]),
             "preserve_import_render_mode": bool(self._snapshot["preserve_import_render_mode"]),
             "available_groups": list(self._snapshot["available_groups"]),
             "selected_ternary_cols": list(self._snapshot["selected_ternary_cols"]),

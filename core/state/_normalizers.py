@@ -85,6 +85,22 @@ def _to_index_set(indices: Any) -> set[int]:
 # ── Sync logic ─────────────────────────────────────────────────────────
 
 
+def _payload_copy(value: Any) -> Any:
+    """A copy of a wholesale-replaced result payload.
+
+    The record of a result (the selected isochron data, the last ML result and its metadata) is replaced whole by the
+    gateway, but callers read it as an object. Handing out the object the store keeps lets an in-place edit change the
+    record and evade the direct-mutation guard, which compares the very object it is being asked about. A shallow copy
+    of the top container is what the other synced containers get.
+    """
+    if isinstance(value, dict):
+        return dict(value)
+    if isinstance(value, list):
+        return list(value)
+    return value
+
+
+
 def sync_state_store_to_app(state: Any, snapshot: dict[str, Any]) -> None:
     """Write snapshot values back to the live app state object."""
     render_mode = str(snapshot["render_mode"])
@@ -111,7 +127,7 @@ def sync_state_store_to_app(state: Any, snapshot: dict[str, Any]) -> None:
     state.overlay.overlay_artists = dict(snapshot["overlay_artists"])
     state.last_embedding = snapshot["last_embedding"]
     state.last_embedding_type = str(snapshot["last_embedding_type"])
-    state.overlay.selected_isochron_data = snapshot["selected_isochron_data"]
+    state.overlay.selected_isochron_data = _payload_copy(snapshot["selected_isochron_data"])
     state.embedding_task_token = int(snapshot["embedding_task_token"])
     state.embedding_task_running = bool(snapshot["embedding_task_running"])
     state.marginal_axes = snapshot["marginal_axes"]
@@ -139,8 +155,8 @@ def sync_state_store_to_app(state: Any, snapshot: dict[str, Any]) -> None:
     state.legend.legend_last_handles = snapshot["legend_last_handles"]
     state.legend.legend_last_labels = snapshot["legend_last_labels"]
     state.saved_themes = dict(snapshot["saved_themes"])
-    state.ml_last_result = snapshot["ml_last_result"]
-    state.ml_last_model_meta = snapshot["ml_last_model_meta"]
+    state.ml_last_result = _payload_copy(snapshot["ml_last_result"])
+    state.ml_last_model_meta = _payload_copy(snapshot["ml_last_model_meta"])
     state.preserve_import_render_mode = bool(snapshot["preserve_import_render_mode"])
     state.available_groups = list(snapshot["available_groups"])
     state.selected_ternary_cols = list(snapshot["selected_ternary_cols"])
