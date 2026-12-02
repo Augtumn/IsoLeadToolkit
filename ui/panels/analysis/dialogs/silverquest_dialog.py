@@ -901,12 +901,9 @@ class SilverQuestDialog(QDialog):
         def _search():
             return self._plugin().search_groups(frame_input, **run_params)
 
-        from ui.panels.analysis.dialogs.analysis_worker import AnalysisWorker
+        from ui.panels.analysis.dialogs.analysis_worker import run_analysis_worker
 
         def _on_finished(payload):
-            _restore_wait_cursor()
-            self._search_worker = None
-            self.run_button.setEnabled(True)
             self._payload = payload
             self._result = payload["result"]
             self._records = build_artefact_records(
@@ -917,9 +914,6 @@ class SilverQuestDialog(QDialog):
             self.export_button.setEnabled(True)
 
         def _on_failed(message):
-            _restore_wait_cursor()
-            self._search_worker = None
-            self.run_button.setEnabled(True)
             logger.error("SilverQuest search failed: %s", message)
             QMessageBox.critical(
                 self,
@@ -927,23 +921,26 @@ class SilverQuestDialog(QDialog):
                 translate("SilverQuest search failed: {error}").format(error=message),
             )
 
-        from PyQt5.QtCore import Qt as _Qt
-        from PyQt5.QtWidgets import QApplication
-
-        QApplication.setOverrideCursor(_Qt.WaitCursor)
-        self.run_button.setEnabled(False)
-        self._search_worker = AnalysisWorker(_search)
-        self._search_worker.finished_signal.connect(_on_finished)
-        self._search_worker.failed.connect(_on_failed)
-        self._search_worker.start()
+        run_analysis_worker(
+            self,
+            attribute="_search_worker",
+            fn=_search,
+            on_result=_on_finished,
+            on_error=_on_failed,
+            run_button=self.run_button,
+        )
 
     def closeEvent(self, event):
-        from ui.panels.analysis.dialogs.analysis_worker import stop_analysis_worker
+        from ui.panels.analysis.dialogs.analysis_worker import (
+            restore_wait_cursor,
+            stop_analysis_worker,
+        )
 
-        # Stopping the worker may mean its finished signal never comes, and that is the only other place the wait
-        # cursor is restored - closing the dialog during a search used to leave it on for the whole application.
+        # Stopping the worker means its finished signal never comes, and that is the only
+        # other place the wait cursor is restored - closing during a search used to leave it
+        # on for the whole application.
         stop_analysis_worker(self._search_worker)
-        _restore_wait_cursor()
+        restore_wait_cursor()
         super().closeEvent(event)
 
     def _populate_results(self, payload: dict) -> None:
@@ -1154,16 +1151,3 @@ def show_silverquest(parent=None) -> None:
     dialog = SilverQuestDialog(parent)
     dialog.exec_()
 
-
-def _restore_wait_cursor() -> None:
-    """Undo the wait cursor a search sets, whatever the outcome.
-
-    Qt restores an override cursor only when asked. Both result paths used to return without asking,
-    so after a search the whole application kept showing a busy cursor - which is what "it freezes as
-    soon as I run it" looked like, with the search itself finishing in about 84 ms for 20 artefacts
-    against 90 references. Draining the stack also covers a search started while another cursor was
-    already overridden.
-    """
-    from ui.panels.analysis.dialogs.analysis_worker import restore_wait_cursor
-
-    restore_wait_cursor()
