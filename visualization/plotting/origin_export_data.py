@@ -164,15 +164,26 @@ def _extract_ternary_data(ax: Any) -> list[dict[str, Any]]:
 
     positions = _active_subset_positions(df)
     if positions:
-        df_sub = df.iloc[sorted(positions)]
+        rows = sorted(positions)
+        df_sub = df.iloc[rows]
         groups_series = df_sub[group_col].fillna("Unknown").astype(str).values
+        # The embedding is the frame's, row for row: a subset has to take the same rows the
+        # groups came from. Clipping the full embedding to the subset's length instead paired
+        # the subset's labels with the first rows of the whole dataset - the exported ternary
+        # points belonged to other samples.
+        embedding = embedding[np.asarray(rows, dtype=int)]
     else:
         groups_series = df[group_col].fillna("Unknown").astype(str).values
 
-    # embedding may be longer than groups_series; clip to min length
-    n = min(len(embedding), len(groups_series))
-    embedding = embedding[:n]
-    groups_series = groups_series[:n]
+    if len(embedding) != len(groups_series):
+        logger.warning(
+            "Origin export: the embedding has %d row(s) but the group column has %d; "
+            "using the first %d",
+            len(embedding), len(groups_series), min(len(embedding), len(groups_series)),
+        )
+        n = min(len(embedding), len(groups_series))
+        embedding = embedding[:n]
+        groups_series = groups_series[:n]
 
     marker_map = app_state.group_marker_map
     palette = app_state.current_palette

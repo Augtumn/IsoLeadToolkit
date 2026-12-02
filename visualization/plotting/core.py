@@ -13,6 +13,7 @@ from core.cache import build_embedding_cache_key
 from .data import _lazy_import_ml, _get_analysis_data
 from .rendering.common.state_access import (
     _active_subset_indices,
+    _active_subset_positions,
     _data_cols,
     _df_global,
 )
@@ -271,16 +272,15 @@ def _build_group_palette(unique_cats: list[Any]) -> dict[Any, str]:
 def _get_subset_dataframe() -> tuple[Any | None, list[int] | None]:
     """Return the active subset of the dataframe and its indices."""
     df_global = _df_global()
-    subset_indices = _active_subset_indices()
 
     if df_global is None:
         return None, None
 
-    if subset_indices is not None:
-        indices = sorted(list(subset_indices))
-        if not indices:
+    positions = _active_subset_positions(df_global)
+    if positions is not None:
+        if not positions:
             return None, None
-        return df_global.iloc[indices].copy(), indices
+        return df_global.iloc[positions].copy(), positions
 
     return df_global.copy(), list(range(len(df_global)))
 
