@@ -95,6 +95,7 @@ class PanelWindows:
     def sync(self, modes: Sequence[str]) -> list[dict[str, Any]]:
         """Make the windows match *modes*, adding and closing as needed."""
         from visualization.plotting.core import _add_axes
+        from visualization.plotting.style import fit_figure_to_canvas
 
         wanted = [str(mode) or "2D" for mode in modes]
         while len(self._records) > len(wanted):
@@ -105,8 +106,13 @@ class PanelWindows:
                 window.setParent(None)
         while len(self._records) < len(wanted):
             index = len(self._records)
-            figure = Figure(figsize=(5.2, 4.2), dpi=100)
+            # constrained_layout, as the single-figure canvas has: without it every panel kept
+            # matplotlib's default subplot margins, so a fifth of the window was white on each
+            # side and the plot used the middle of the field.
+            figure = Figure(figsize=(5.2, 4.2), dpi=100, constrained_layout=True)
             canvas = FigureCanvas(figure)
+            # A figure does not grow with its window by itself; the panel takes the area it is given.
+            fit_figure_to_canvas(figure, canvas)
             # Each window keeps its own navigation toolbar, hidden. Its zoom and pan modes register
             # their events on this canvas, so its buttons are right for this window and cannot be
             # moved to another; the main toolbar's buttons call into the one belonging to the

@@ -65,6 +65,11 @@ class CanvasFigureMixin:
                 self._panel_mdi_area.setParent(None)
                 self._panel_mdi_area = None
             canvas = FigureCanvas(fig)
+            # The single figure fills its widget too; without this it stayed at CONFIG's size
+            # and floated in white whenever the window was larger.
+            from visualization.plotting.style import fit_figure_to_canvas
+
+            fit_figure_to_canvas(fig, canvas)
             # A brand-new canvas is framed once, when the panels ask for it below.
             self._single_figure_needs_fit = True
         toolbar = NavigationToolbar(canvas, self)

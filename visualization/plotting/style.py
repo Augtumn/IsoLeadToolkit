@@ -58,6 +58,38 @@ def configure_constrained_layout(
         logger.warning("configure_constrained_layout failed: %s", err)
 
 
+def fit_figure_to_canvas(figure: Any, canvas: Any) -> None:
+    """Let a figure fill the widget that shows it.
+
+    matplotlib never resizes a figure to its canvas: a figure created at 5.2 x 4.2 inches stays
+    that size however large the window grows, so a maximised panel drew a small plot centred in
+    a large white field. The figure takes the canvas size in inches on every resize, and once at
+    once so the first paint is already right.
+
+    ``forward=False`` keeps ``set_size_inches`` from emitting the resize it is answering.
+    """
+    if figure is None or canvas is None:
+        return
+
+    def _fit(_event=None) -> None:
+        try:
+            width = max(int(canvas.width()), 1) / float(figure.dpi)
+            height = max(int(canvas.height()), 1) / float(figure.dpi)
+            current_width, current_height = figure.get_size_inches()
+            if abs(current_width - width) < 1e-3 and abs(current_height - height) < 1e-3:
+                return
+            figure.set_size_inches(width, height, forward=False)
+        except Exception as err:
+            logger.warning("Could not fit the figure to its canvas: %s", err)
+
+    try:
+        canvas.mpl_connect("resize_event", _fit)
+    except Exception as err:
+        logger.warning("Could not follow the canvas size: %s", err)
+        return
+    _fit()
+
+
 def refresh_plot_style() -> None:
     """Refresh plot styling without recomputing embeddings."""
     _apply_current_style()
