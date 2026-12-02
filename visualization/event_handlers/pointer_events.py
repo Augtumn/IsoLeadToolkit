@@ -73,6 +73,7 @@ def _resolve_sample_index(event: object) -> int | None:
                 app_state.sample_coordinates,
                 x=float(event.xdata),
                 y=float(event.ydata),
+                radius=_view_radius(getattr(event, "inaxes", None)),
             )
     except Exception as err:
         logger.warning("Could not resolve a sample index: %s", err)
@@ -98,6 +99,35 @@ def _panel_highlight_targets(sample_idx: int) -> list[tuple[Any, int]]:
                 targets.append((collection, int(index)))
                 break
     return targets
+
+
+#: How near the cursor a sample must be to count as clicked, in screen pixels.
+_CLICK_TOLERANCE_PX = 12.0
+
+
+def _view_radius(axes: Any) -> float | None:
+    """"Near" in data units, from the zoom level: a fixed number of screen pixels.
+
+    The old fixed 0.15 data units meant a different gesture on every dataset - it embraced
+    the whole plot at one scale and touched nothing at another. Screen distance is what the
+    user is actually aiming with, so the tolerance is pixels converted through the current
+    view. A stub axes without a pixel extent returns None, and the caller keeps the default.
+    """
+    if axes is None:
+        return None
+    try:
+        x0, x1 = axes.get_xlim()
+        y0, y1 = axes.get_ylim()
+        extent = axes.get_window_extent()
+        width = max(float(getattr(extent, "width", 0.0) or 0.0), 1.0)
+        height = max(float(getattr(extent, "height", 0.0) or 0.0), 1.0)
+        per_pixel_x = abs(float(x1) - float(x0)) / width
+        per_pixel_y = abs(float(y1) - float(y0)) / height
+        radius = _CLICK_TOLERANCE_PX * max(per_pixel_x, per_pixel_y)
+        return radius if radius > 0 else None
+    except Exception as err:
+        logger.warning("Could not read the pixel extent for the click radius: %s", err)
+        return None
 
 
 def _panel_for(axes: Any) -> dict | None:
@@ -460,12 +490,18 @@ def _log_click(event: Any) -> None:
 def on_click(event: Any) -> None:
     """Handle mouse click events for interactive selection."""
     try:
-        if app_state.render_mode == '3D':
-            logger.info("click ignored: the single render mode says 3D")
-            return
-
         if event is None or not hasattr(event, 'inaxes'):
             return
+
+        # The mode that decides is the mode of the panel the click landed in, not the
+        # single mirrored one: with the active panel on 3D, a click in a 2D panel used to
+        # be discarded before it was ever looked at.
+        clicked_panel = _panel_for(event.inaxes) if event.inaxes is not None else None
+        clicked_mode = clicked_panel.mode if clicked_panel is not None else app_state.render_mode
+        if str(clicked_mode).upper() == '3D':
+            logger.info("click ignored: the panel under the pointer is 3D")
+            return
+
         _log_click(event)
         logger.debug(
             "click detail: has_inaxes=%s inaxes=%s button=%s dblclick=%s xdata=%s ydata=%s",
@@ -498,10 +534,13 @@ def on_click(event: Any) -> None:
         if double_click and not (app_state.selection_mode or app_state.show_tooltip):
             logger.info("double click ignored: neither the tooltip nor the selection is on")
             return
-        if not app_state.selection_mode and not double_click:
+        if not double_click and not app_state.selection_mode:
             return
 
-        if not app_state.selection_mode:
+        # A double click acts whatever tool is armed: with a tool on, it used to fall through
+        # this handler entirely, so the only way to mark one sample silently stopped working
+        # the moment the user armed a lasso. The tool owns drags, not the double click.
+        if True:
             if getattr(event, 'dblclick', False):
                 # Without the selection mode, a double click reveals the clicked point's group in
                 # the legend - and then selects that point, further down, with the same selection
@@ -545,6 +584,14 @@ def on_click(event: Any) -> None:
                     )
 
                 refresh_selection_overlay()
+                # The selected-subset isochron follows the selection here too, as it does
+                # for the box and the lasso; it used to be the one path that skipped it.
+                try:
+                    from .isochron import refresh_isochron_after_selection
+
+                    refresh_isochron_after_selection()
+                except Exception as err:
+                    logger.warning("Could not refresh the isochron after a double click: %s", err)
                 logger.info(
                     'Selection overlay refreshed for %d panel(s): %s',
                     len(app_state.plot_panel_states or []),

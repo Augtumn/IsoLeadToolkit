@@ -94,7 +94,10 @@ class CanvasPanelsMixin:
             for record in list(app_state.plot_panel_windows or [])
         )
         modes = [record.mode for record in records]
-        state_gateway.set_plot_panels(modes if len(modes) > 1 else [])
+        # The state carries exactly the panels that survive, including a single one: clearing
+        # the list while keeping the record left the window open in a state that believed in
+        # no panels at all, and the next render then fought the window.
+        state_gateway.set_plot_panels(modes)
         figure = records[0].get("figure") if records else app_state.fig
         app_state.plot_panel_windows[:] = records
         logger.info("Panel window closed; %d panel(s) left", len(records))

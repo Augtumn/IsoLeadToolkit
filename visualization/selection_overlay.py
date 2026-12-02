@@ -181,7 +181,10 @@ def refresh_selection_overlay_state(
                 logger.warning("refresh_selection_overlay_state failed: %s", err)
         state.selection_overlay_extras = []
 
-        if state.fig is None or state.ax is None or state.render_mode == "3D":
+        # The gate is per panel: an active 3D panel must not wipe the marks a 2D panel
+        # still shows. A single-figure window with no panels keeps the old rule.
+        panels = list(getattr(state, "plot_panel_states", []) or [])
+        if state.fig is None or (state.ax is None and not panels):
             if state.selection_overlay is not None:
                 try:
                     state.selection_overlay.remove()
@@ -242,7 +245,7 @@ def refresh_selection_overlay_state(
                 overlay = axis.scatter(
                     panel_xs,
                     panel_ys,
-                    s=[highlight_size] * len(xs),
+                    s=[highlight_size] * len(panel_xs),
                     facecolors="none",
                     edgecolors="#f97316",
                     linewidths=1.6,

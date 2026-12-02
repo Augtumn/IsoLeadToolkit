@@ -48,7 +48,9 @@ def test_it_connects_the_three_interactions(active_figure) -> None:
         "motion_notify_event",
         "button_press_event",
         "button_press_event",
-    ], "hover, click and legend click"
+        "button_release_event",
+        "scroll_event",
+    ], "hover, click, legend click, and the per-canvas view hooks"
 
 
 def test_a_given_canvas_is_the_one_connected(active_figure) -> None:

@@ -10,7 +10,14 @@ logger = logging.getLogger(__name__)
 
 
 def on_legend_click(event: Any) -> None:
-    """Handle legend click events and toggle group visibility."""
+    """Toggle the visibility of the group whose legend entry was clicked.
+
+    The panel the click landed in supplies the legend and the collections: reading the
+    single mirrored ones checked one panel's legend against another panel's artists, so a
+    click in a second window could toggle the wrong group. Only the state is written here -
+    the artist is left to the repaint, which is what keeps the picture and the state from
+    disagreeing after an undo.
+    """
     try:
         if event is None or not hasattr(event, 'inaxes'):
             return
@@ -18,8 +25,16 @@ def on_legend_click(event: Any) -> None:
         if not hasattr(event, 'button') or event.button != 1:
             return
 
-        legend = app_state.ax.get_legend()
-        if legend is None or not app_state.scatter_collections:
+        from .pointer_events import _panel_for
+
+        axes = event.inaxes
+        panel = _panel_for(axes)
+        legend = axes.get_legend() if axes is not None else None
+        collections = (
+            list(panel.collections) if panel is not None
+            else list(app_state.scatter_collections)
+        )
+        if legend is None or not collections:
             return
 
         try:
@@ -30,9 +45,9 @@ def on_legend_click(event: Any) -> None:
             return
 
         leg_texts = legend.get_texts()
-        scatter_labels = {sc.get_label(): sc for sc in app_state.scatter_collections if sc}
+        scatter_labels = {sc.get_label(): sc for sc in collections if sc}
 
-        for i, leg_text in enumerate(leg_texts):
+        for leg_text in leg_texts:
             label = leg_text.get_text()
             if label not in scatter_labels:
                 continue
@@ -41,37 +56,28 @@ def on_legend_click(event: Any) -> None:
                 if event.x is None or event.y is None or not bbox.contains(event.x, event.y):
                     continue
 
-                scatter = scatter_labels[label]
-                new_visible = not scatter.get_visible()
-                scatter.set_visible(new_visible)
-
-                leg_text.set_alpha(1.0 if new_visible else 0.5)
-                if i < len(legend.legendHandles):
-                    legend.legendHandles[i].set_alpha(1.0 if new_visible else 0.5)
-
+                new_visible = not scatter_labels[label].get_visible()
                 visible_groups = SELECTION_USE_CASE.next_visible_groups(
                     current_visible_groups=(
                         list(app_state.visible_groups)
                         if app_state.visible_groups is not None
                         else None
                     ),
-                    # app_state.current_groups is never populated; use the
-                    # rendered group universe, otherwise a hide-click is a
-                    # no-op and a show-click hides every other group.
+                    # app_state.current_groups is never populated; use the rendered group
+                    # universe, otherwise a hide-click is a no-op and a show-click hides
+                    # every other group.
                     all_groups=list(app_state.available_groups or app_state.current_palette.keys()),
                     target_group=label,
                     target_visible=new_visible,
                 )
                 state_gateway.set_visible_groups(visible_groups)
-
                 logger.info('Toggled visibility for: %s to %s', label, new_visible)
                 try:
-                    # Hiding a group hides it in every panel, so every panel is repainted.
                     from visualization.events import repaint_panels
 
                     repaint_panels()
                 except Exception as err:
-                    logger.warning("on_legend_click failed: %s", err)
+                    logger.warning("on_legend_click repaint failed: %s", err)
                 return
             except Exception as err:
                 logger.warning("on_legend_click failed: %s", err)

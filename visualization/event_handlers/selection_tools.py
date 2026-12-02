@@ -223,8 +223,9 @@ def toggle_selection_mode(tool_type: str = 'export') -> None:
         if app_state.selection_tool:
             _disable_rectangle_selector()
             _disable_lasso_selector()
-            if app_state.selected_indices and not app_state.draw_selection_ellipse:
-                state_gateway.clear_selected_indices()
+            # The selection is kept: switching a tool off is not a request to lose the
+            # samples already picked. It used to be cleared silently, which threw away the
+            # user's work for nothing - and the marks are drawn whatever the tool is.
             if app_state.selection_tool == 'isochron':
                 state_gateway.set_selected_isochron_data(None)
 

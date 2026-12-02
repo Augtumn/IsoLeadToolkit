@@ -96,6 +96,24 @@ class Qt5AppPlottingMixin:
         target.mpl_connect("motion_notify_event", on_hover)
         target.mpl_connect("button_press_event", on_click)
         target.mpl_connect("button_press_event", on_legend_click)
+
+        def _on_canvas_view_change(event, canvas=target):
+            """Reposition the labels of the canvas that changed.
+
+            Only the single figure had this hook, so zooming a panel left its overlay labels
+            where they were - the labels drifted out of the view they describe.
+            """
+            try:
+                from visualization.plotting import refresh_paleoisochron_labels
+
+                state_gateway.set_paleo_label_refreshing(False)
+                refresh_paleoisochron_labels()
+                canvas.draw_idle()
+            except Exception as err:
+                logger.warning("_on_canvas_view_change failed: %s", err)
+
+        target.mpl_connect("button_release_event", _on_canvas_view_change)
+        target.mpl_connect("scroll_event", _on_canvas_view_change)
         logger.info("Event handlers connected.")
         return True
 
@@ -113,7 +131,9 @@ class Qt5AppPlottingMixin:
         logger.info("  * Use top-menu dialogs (Data/Display/Analysis/Export/Legend/Geochemistry)")
         logger.info("  * Render Mode -> switch UMAP/t-SNE/PCA/RobustPCA/2D/3D/Ternary and geochem views")
         logger.info("  * Display settings -> adjust marker, palette, legend, and plot style")
-        logger.info("  * Hover over points -> View Lab No. / Site / Period")
-        logger.info("  * Left click point -> Export sample to CSV")
-        logger.info("  * Click legend item -> Bring group to front")
+        logger.info("  * Hover over points -> View Lab No. / Site / Period (when the readout is on)")
+        logger.info("  * Double click a point -> Reveal its group and mark the sample")
+        logger.info("  * Selection tool armed -> Drag a box or a lasso to add/remove samples")
+        logger.info("  * Click a legend entry -> Toggle that group's visibility")
+        logger.info("  * Ctrl+Z / Ctrl+Y -> Undo / redo a selection or a setting")
         logger.info("Application started. Close the windows to exit.")

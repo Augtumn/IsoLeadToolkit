@@ -67,13 +67,20 @@ class SelectionInteractionUseCase:
         *,
         x: float,
         y: float,
+        radius: float | None = None,
     ) -> int | None:
-        """Return nearest sample index if within hover threshold."""
+        """Return nearest sample index if within *radius* (view-scaled) or the default.
+
+        A fixed threshold in data units means "near" changes meaning with the dataset: 0.15
+        embraced a whole 0-1 plot and touched nothing on a 0-3000 one. The caller passes a
+        radius derived from the visible span, so the same gesture works at any scale.
+        """
+        threshold = self._hover_distance_threshold if radius is None else float(radius)
         best_idx: int | None = None
         best_distance = float("inf")
         for idx, (sx, sy) in sample_coordinates.items():
             distance = ((x - sx) ** 2 + (y - sy) ** 2) ** 0.5
-            if distance < self._hover_distance_threshold and distance < best_distance:
+            if distance < threshold and distance < best_distance:
                 best_distance = distance
                 best_idx = idx
         return best_idx

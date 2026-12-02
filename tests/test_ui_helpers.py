@@ -89,7 +89,7 @@ def test_resolve_sample_index_falls_back_to_nearest_lookup(monkeypatch) -> None:
         monkeypatch.setattr(
             pointer_events.SELECTION_USE_CASE,
             "nearest_sample_index",
-            lambda _coords, x, y: 7 if (x, y) == (1.5, 2.5) else None,
+            lambda _coords, x, y, radius=None: 7 if (x, y) == (1.5, 2.5) else None,
         )
         event = type("_Evt", (), {"xdata": 1.5, "ydata": 2.5})()
 
