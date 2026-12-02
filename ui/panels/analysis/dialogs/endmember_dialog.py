@@ -313,33 +313,26 @@ class EndmemberAnalysisDialog(QDialog):
                 clamp=(clamp_a, clamp_b),
             )
 
-        from PyQt5.QtCore import Qt
-        from PyQt5.QtWidgets import QApplication
-
-        from ui.panels.analysis.dialogs.analysis_worker import AnalysisWorker
+        from ui.panels.analysis.dialogs.analysis_worker import run_analysis_worker
 
         def _on_finished(result):
-            QApplication.restoreOverrideCursor()
-            self.run_btn.setEnabled(True)
-            self._endmember_worker = None
             self._result = result
             self._display_results()
 
         def _on_failed(message):
-            QApplication.restoreOverrideCursor()
-            self.run_btn.setEnabled(True)
-            self._endmember_worker = None
             logger.error("Endmember analysis failed: %s", message)
             QMessageBox.critical(
                 self, translate("Error"),
                 translate("Endmember analysis failed: {error}").format(error=message))
 
-        QApplication.setOverrideCursor(Qt.WaitCursor)
-        self.run_btn.setEnabled(False)
-        self._endmember_worker = AnalysisWorker(_run)
-        self._endmember_worker.finished_signal.connect(_on_finished)
-        self._endmember_worker.failed.connect(_on_failed)
-        self._endmember_worker.start()
+        run_analysis_worker(
+            self,
+            attribute="_endmember_worker",
+            fn=_run,
+            on_result=_on_finished,
+            on_error=_on_failed,
+            run_button=self.run_btn,
+        )
 
     def closeEvent(self, event):
         from ui.panels.analysis.dialogs.analysis_worker import (

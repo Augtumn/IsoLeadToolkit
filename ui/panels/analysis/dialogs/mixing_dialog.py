@@ -146,15 +146,9 @@ class MixingCalculatorDialog(QDialog):
                 app_state.df_global, endmembers, mixtures, numeric_cols
             )
 
-        from PyQt5.QtCore import Qt
-        from PyQt5.QtWidgets import QApplication
-
-        from ui.panels.analysis.dialogs.analysis_worker import AnalysisWorker
+        from ui.panels.analysis.dialogs.analysis_worker import run_analysis_worker
 
         def _on_finished(plugin_results):
-            QApplication.restoreOverrideCursor()
-            self.run_btn.setEnabled(True)
-            self._mixing_worker = None
             for r in plugin_results:
                 results.append({
                     'mixture': r['mixture'],
@@ -171,9 +165,6 @@ class MixingCalculatorDialog(QDialog):
                 self.result_table.setItem(i, 3, QTableWidgetItem(f"{result['residual']:.4f}"))
 
         def _on_failed(message):
-            QApplication.restoreOverrideCursor()
-            self.run_btn.setEnabled(True)
-            self._mixing_worker = None
             logger.error("Mixing calculation failed: %s", message)
             QMessageBox.critical(
                 self,
@@ -181,12 +172,14 @@ class MixingCalculatorDialog(QDialog):
                 translate("Mixing calculation failed: {error}").format(error=message),
             )
 
-        QApplication.setOverrideCursor(Qt.WaitCursor)
-        self.run_btn.setEnabled(False)
-        self._mixing_worker = AnalysisWorker(_calculate)
-        self._mixing_worker.finished_signal.connect(_on_finished)
-        self._mixing_worker.failed.connect(_on_failed)
-        self._mixing_worker.start()
+        run_analysis_worker(
+            self,
+            attribute="_mixing_worker",
+            fn=_calculate,
+            on_result=_on_finished,
+            on_error=_on_failed,
+            run_button=self.run_btn,
+        )
 
     def closeEvent(self, event):
         from ui.panels.analysis.dialogs.analysis_worker import (

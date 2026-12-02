@@ -78,6 +78,62 @@ def stop_analysis_worker(worker: Any, wait_ms: int = 5000) -> None:
         logger.warning("Failed to stop analysis worker: %s", exc)
 
 
+def run_analysis_worker(
+    owner: Any,
+    *,
+    attribute: str,
+    fn: Callable[..., Any],
+    on_result: Callable[[Any], None],
+    on_error: Callable[[str], None],
+    run_button: Any = None,
+) -> Any:
+    """Start one analysis run and own its busy state, result and failure.
+
+    Three dialogs wrote this out identically: set the wait cursor, disable the run
+    button, connect the two signals, start. They also all cleared their worker
+    reference inside the result slot - which drops the last Python reference to a
+    QThread while its ``run()`` is still returning, the shape that crashes with
+    "QThread: Destroyed while thread is still running".
+
+    So the reference is cleared on the thread's own ``finished`` signal instead, and
+    the cursor and button are restored once per run however it ended - including a
+    cancellation, which emits neither of the result signals.
+    """
+    from PyQt5.QtCore import Qt
+    from PyQt5.QtWidgets import QApplication
+
+    worker = AnalysisWorker(fn)
+    setattr(owner, attribute, worker)
+
+    def _restore_busy_state() -> None:
+        restore_wait_cursor()
+        if run_button is not None:
+            run_button.setEnabled(True)
+
+    def _release() -> None:
+        # Only the worker this call started, and only once its thread has stopped.
+        if getattr(owner, attribute, None) is worker:
+            setattr(owner, attribute, None)
+
+    def _on_result(result: Any) -> None:
+        _restore_busy_state()
+        on_result(result)
+
+    def _on_failed(message: str) -> None:
+        _restore_busy_state()
+        on_error(message)
+
+    worker.finished_signal.connect(_on_result)
+    worker.failed.connect(_on_failed)
+    worker.finished.connect(_release)
+
+    QApplication.setOverrideCursor(Qt.WaitCursor)
+    if run_button is not None:
+        run_button.setEnabled(False)
+    worker.start()
+    return worker
+
+
 def restore_wait_cursor() -> None:
     """Put the cursor back after a run, whatever way the dialog ended.
 
