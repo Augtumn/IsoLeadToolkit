@@ -224,55 +224,47 @@ class MainWindowSetupMixin:
         menubar = self.menuBar()
         self.menubar = menubar
 
-        # 文件菜单
+        # 文件与编辑菜单：动作登记一次，菜单由声明组装（KActionCollection 模式）。
+        # _menu_actions 保留为兼容别名，指向登记处的 QAction。
+        from ui.action_registry import ActionRegistry
+
+        self.action_registry = ActionRegistry(self)
         self.file_menu = menubar.addMenu(translate("File"))
+        self._menu_actions = {}
 
-        reload_action = QAction(translate("Import data…"), self)
-        reload_action.setShortcut(QKeySequence("Ctrl+R"))
-        reload_action.triggered.connect(self._reload_data)
-        self.file_menu.addAction(reload_action)
-
-        self.file_menu.addSeparator()
-
-        export_session_action = QAction(translate("Export Session…"), self)
-        export_session_action.triggered.connect(self._export_session)
-        self.file_menu.addAction(export_session_action)
-
-        import_session_action = QAction(translate("Import Session…"), self)
-        import_session_action.triggered.connect(self._import_session)
-        self.file_menu.addAction(import_session_action)
-
-        self.file_menu.addSeparator()
-
-        entry_workbook_action = QAction(translate("Data Entry (Excel)…"), self)
-        entry_workbook_action.setShortcut(QKeySequence("Ctrl+N"))
-        entry_workbook_action.setToolTip(
-            translate("Generate the TerraLID entry template, validate it, or import it")
+        self.action_registry.register("reload", "Import data…", self._reload_data, shortcut="Ctrl+R")
+        self.action_registry.register("export_session", "Export Session…", self._export_session)
+        self.action_registry.register("import_session", "Import Session…", self._import_session)
+        self.action_registry.register(
+            "entry_workbook", "Data Entry (Excel)…", self._show_entry_workbook, shortcut="Ctrl+N",
+            tooltip_key="Generate the TerraLID entry template, validate it, or import it",
         )
-        entry_workbook_action.triggered.connect(self._show_entry_workbook)
-        self.file_menu.addAction(entry_workbook_action)
+        self.action_registry.register("exit", "Exit", self.close, shortcut="Ctrl+Q")
+        self.action_registry.register("log", "View Log…", self._show_log_viewer)
+        self.action_registry.build_menu(self.file_menu, [
+            "reload", "-", "export_session", "import_session", "-",
+            "entry_workbook", "-", "exit", "-", "log",
+        ])
 
-        self.file_menu.addSeparator()
-
-        exit_action = QAction(translate("Exit"), self)
-        exit_action.setShortcut(QKeySequence("Ctrl+Q"))
-        exit_action.triggered.connect(self.close)
-        self.file_menu.addAction(exit_action)
-
-        self.file_menu.addSeparator()
-
-        log_action = QAction(translate("View Log…"), self)
-        log_action.triggered.connect(self._show_log_viewer)
-        self.file_menu.addAction(log_action)
-
-        self._menu_actions = {
-            "reload": reload_action,
-            "exit": exit_action,
-            "log": log_action,
-            "export_session": export_session_action,
-            "import_session": import_session_action,
-            "entry_workbook": entry_workbook_action,
-        }
+        edit_menu = menubar.addMenu(translate("Edit"))
+        store = app_state.state_store
+        edit_menu.aboutToShow.connect(self.action_registry.update_enabled)
+        self.file_menu.aboutToShow.connect(self.action_registry.update_enabled)
+        self.action_registry.register(
+            "undo", "Undo", self._undo_triggered, shortcut="Ctrl+Z",
+            enabled_when=lambda: bool(store._undo_stack),
+        )
+        self.action_registry.register(
+            "redo", "Redo", self._redo_triggered, shortcut="Ctrl+Y",
+            enabled_when=lambda: bool(store._redo_stack),
+        )
+        self.action_registry.build_menu(edit_menu, ["undo", "redo"])
+        self.edit_menu = edit_menu
+        for action_id, action in (
+            ("reload", None), ("exit", None), ("log", None),
+            ("export_session", None), ("import_session", None), ("entry_workbook", None),
+        ):
+            self._menu_actions[action_id] = self.action_registry.get(action_id)
 
         panels_menu = menubar.addMenu(translate("Panels"))
         self.panels_menu = panels_menu
@@ -519,3 +511,27 @@ class MainWindowSetupMixin:
                 self._legend_title_label.setText(str(last_title))
             else:
                 self._legend_title_label.setText(translate("Legend"))
+
+    def _undo_triggered(self) -> None:
+        """Undo, then make it visible: the selection marks and every panel repaint.
+
+        The state revert alone changed numbers nobody could see - the reported "undo does
+        nothing". The marks and the render are the part the user actually watches.
+        """
+        if not state_gateway.undo():
+            self.statusBar().showMessage(translate("Nothing to undo."), 2000)
+            return
+        from visualization.events import repaint_panels, refresh_selection_overlay
+
+        refresh_selection_overlay()
+        repaint_panels()
+
+    def _redo_triggered(self) -> None:
+        """Redo, then repaint exactly as undo does."""
+        if not state_gateway.redo():
+            self.statusBar().showMessage(translate("Nothing to redo."), 2000)
+            return
+        from visualization.events import repaint_panels, refresh_selection_overlay
+
+        refresh_selection_overlay()
+        repaint_panels()
