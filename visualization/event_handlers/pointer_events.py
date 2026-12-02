@@ -44,9 +44,11 @@ def _resolve_sample_index(event: object) -> int | None:
             list(panel.collections) if panel is not None
             else list(app_state.scatter_collections)
         )
+        # Read-only: no copy. A dict() of every sample per event was the single
+        # hottest allocation on the hover path.
         mapping = (
             panel.artist_to_sample if panel is not None
-            else dict(app_state.artist_to_sample)
+            else app_state.artist_to_sample
         )
 
         for sc in collections:
@@ -196,12 +198,54 @@ def clear_hover_highlight() -> bool:
     return changed
 
 
+#: The last hover this process acted on. Keyed by canvas, pixel, view limits and render
+#: mode: moving within the same pixel repeats the event at mouse-report rate, and a render
+#: or a mode switch under a still cursor must invalidate the skip so the hover reflects the
+#: new content. The view limits ride in the key because a zoom through the wheel changes the
+#: data under an unmoved cursor.
+_last_hover_key: tuple | None = None
+
+
+def _hover_throttle_key(event: Any) -> tuple | None:
+    """The dedup key for a hover event, or None when it must always be processed.
+
+    The pixel coordinates (event.x/y) are what "the same place" means: the data coordinates
+    change granularity with the zoom, so rounding them would throttle real moves at high zoom
+    and miss jitter at low zoom.
+    """
+    inaxes = getattr(event, "inaxes", None)
+    x = getattr(event, "x", None)
+    y = getattr(event, "y", None)
+    if inaxes is None or x is None or y is None:
+        return None
+    try:
+        limits = (tuple(inaxes.get_xlim()), tuple(inaxes.get_ylim()))
+    except Exception as err:
+        logger.warning("could not read the view limits for the hover key: %s", err)
+        limits = None
+    return (
+        id(getattr(event, "canvas", None)),
+        round(float(x), 0), round(float(y), 0),
+        limits, app_state.render_mode,
+    )
+
+
 def on_hover(event: Any) -> None:
     """Handle mouse hover events."""
+    global _last_hover_key
     try:
         if event is None or not hasattr(event, 'inaxes'):
             logger.info("click ignored: the event carries no inaxes (event=%s)", type(event).__name__)
             return
+
+        # Same pixel, same view, same mode: the previous hover already drew everything this
+        # one would draw, and motion events arrive at mouse-report rate. Skip before any of
+        # the per-event work - the collection lookups and the two draw_idle calls.
+        key = _hover_throttle_key(event)
+        if key is not None and key == _last_hover_key:
+            return
+        if key is not None:
+            _last_hover_key = key
 
         panel = _panel_for(event.inaxes)
         if event.inaxes != app_state.ax and panel is None:
@@ -217,9 +261,10 @@ def on_hover(event: Any) -> None:
             list(panel.collections) if panel is not None
             else list(app_state.scatter_collections)
         )
+        # Read-only, no copy - same reason as in _resolve_sample_index.
         mapping = (
             panel.artist_to_sample if panel is not None
-            else dict(app_state.artist_to_sample)
+            else app_state.artist_to_sample
         )
 
         def _sample_under(event):
