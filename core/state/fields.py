@@ -1250,3 +1250,21 @@ def sync_fields(state: Any, snapshot: dict) -> None:
     for field in SIMPLE_FIELDS:
         target = getattr(state, field.holder) if field.holder else state
         setattr(target, field.name, field.for_state(snapshot))
+
+
+#: Snapshot-managed runtime fields the rendering pipeline writes directly (rebuilt every
+#: render / transient artist state): exempt from the direct-mutation warning and never part
+#: of undo history, since matplotlib objects cannot be snapshotted.
+_DIFF_WARN_EXCLUDED = frozenset({
+    "overlay_artists",
+    "overlay_curve_label_data",
+    "paleoisochron_label_data",
+    "plumbotectonics_label_data",
+    "plumbotectonics_isoage_label_data",
+    "marginal_axes",
+    "legend_last_title",
+    "legend_last_handles",
+    "legend_last_labels",
+    "df_global",
+    "last_embedding",
+})

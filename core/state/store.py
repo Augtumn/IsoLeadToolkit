@@ -6,7 +6,7 @@ import logging
 from typing import Any, Callable
 
 from ._dispatch_handlers import dispatch_action
-from .fields import snapshot_from_state, snapshot_from_store
+from .fields import _DIFF_WARN_EXCLUDED, snapshot_from_state, snapshot_from_store
 from ._normalizers import (
     _normalize_active_subset_indices,
     _normalize_visible_groups,
@@ -30,22 +30,6 @@ def dispatch_or_apply(owner: Any, action: dict[str, Any], apply: Callable[[], No
         return
     apply()
 
-# Runtime-only snapshot fields that the rendering pipeline legitimately
-# writes directly (rebuilt every render / transient artist state); they are
-# exempt from the direct-mutation warning below.
-_DIFF_WARN_EXCLUDED = frozenset({
-    "overlay_artists",
-    "overlay_curve_label_data",
-    "paleoisochron_label_data",
-    "plumbotectonics_label_data",
-    "plumbotectonics_isoage_label_data",
-    "marginal_axes",
-    "legend_last_title",
-    "legend_last_handles",
-    "legend_last_labels",
-    "df_global",
-    "last_embedding",
-})
 
 
 def _warn_direct_mutations(state: Any, snapshot: dict[str, Any]) -> None:
@@ -85,9 +69,16 @@ def _copied(value):
 class StateStore:
     """Manage selected AppState domains through action dispatch."""
 
+    #: Undo history: (action, before, after) triples for the changed snapshot fields. The
+    #: before/after carry field values only, so an undo applies them through the state layer
+    #: and the derived fields recompute; matplotlib objects stay out.
+    _UNDO_LIMIT = 100
+
     def __init__(self, state: Any) -> None:
         self._state = state
         self._dispatch_hook = None
+        self._undo_stack: list[tuple[dict[str, Any], dict[str, Any], dict[str, Any]]] = []
+        self._redo_stack: list[tuple[dict[str, Any], dict[str, Any], dict[str, Any]]] = []
         self._snapshot: dict[str, Any] = {
             "paleo_label_refreshing": bool(getattr(state, "paleo_label_refreshing", False)),
             "overlay_label_refreshing": bool(getattr(state, "overlay_label_refreshing", False)),
@@ -166,6 +157,7 @@ class StateStore:
             self._sync_state()
             logger.exception("Action %r failed; the state was rolled back", action.get("type"))
             raise
+        self._record_history(action, before)
         self._notify_render_mode_if_changed(action)
         hook = self._dispatch_hook
         if callable(hook):
@@ -174,6 +166,55 @@ class StateStore:
             except Exception:
                 logger.exception("Dispatch hook failed for action %s", action.get("type"))
         return self.snapshot()
+
+    @staticmethod
+    def _values_equal(old: Any, new: Any) -> bool:
+        """Equality that survives pandas and numpy: == on those is element-wise."""
+        containers = (type(old).__module__, type(new).__module__)
+        if any(module.startswith(("pandas", "numpy")) for module in containers):
+            # A DataFrame or an array: element-wise comparison has no truth value, so
+            # identity decides - the same object is unchanged, a new object is a change.
+            return old is new
+        return bool(old == new)
+
+    def _record_history(self, action: dict[str, Any], before: dict[str, Any]) -> None:
+        """Record a (action, before, after) triple for undoable dispatches."""
+        from ._dispatch_handlers import UNDOABLE_TYPES
+
+        action_type = str(action.get("type", ""))
+        if action_type not in UNDOABLE_TYPES:
+            return
+        changed = {
+            key: (before[key], self._snapshot[key])
+            for key in before
+            if not self._values_equal(before[key], self._snapshot.get(key))
+        }
+        if not changed:
+            return
+        after = {key: current for key, (_old, current) in changed.items()}
+        undo_values = {key: old for key, (old, _current) in changed.items()}
+        self._undo_stack.append((action, undo_values, after))
+        if len(self._undo_stack) > self._UNDO_LIMIT:
+            del self._undo_stack[0]
+        self._redo_stack.clear()
+
+    def undo(self) -> bool:
+        """Take back the last recorded dispatch. True when something was undone."""
+        return self._apply_history(self._undo_stack, self._redo_stack, "before")
+
+    def redo(self) -> bool:
+        """Reapply the last undone dispatch. True when something was redone."""
+        return self._apply_history(self._redo_stack, self._undo_stack, "after")
+
+    def _apply_history(self, source_stack: list, target_stack: list, key: str) -> bool:
+        if not source_stack:
+            return False
+        action, undo_values, redo_values = source_stack.pop()
+        values = undo_values if key == "before" else redo_values
+        dispatch_action(self, {"type": "_APPLY_SNAPSHOT_VALUES", "values": values})
+        self._sync_state()
+        target_stack.append((action, undo_values, redo_values))
+        return True
 
     def _notify_render_mode_if_changed(self, action: dict[str, Any]) -> None:
         """Tell render-mode listeners when the mode actually changed.

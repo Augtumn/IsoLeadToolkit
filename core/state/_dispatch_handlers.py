@@ -7,6 +7,8 @@ full StateStore instance so it can access ``store._snapshot`` and ``store._state
 
 from __future__ import annotations
 
+from .fields import _DIFF_WARN_EXCLUDED
+
 from core.render_modes import algorithm_modes
 
 import logging
@@ -222,6 +224,25 @@ _SIMPLE_SETTERS: dict[str, tuple[str, Callable[[dict[str, Any]], object]]] = {
     'SET_PARENT_SHAPE_MAP': ('parent_shape_map', lambda action: {str(k): str(v) for k, v in (action.get('mapping') or {}).items()}),
     'SET_PARAM_PRESETS': ('param_presets', lambda action: {str(k): dict(v or {}) for k, v in (action.get('presets') or {}).items()}),
 }
+
+
+
+#: The actions a user may take back. The simple setters write one snapshot field each, so a
+#: recorded (before, after) pair for that field is a faithful inverse; the selection actions
+#: likewise. Cross-writing and object-carrying actions (render mode, the data frame, the
+#: embedding result) have side effects or unbounded payloads and stay out.
+UNDOABLE_TYPES = frozenset(
+    {"SET_SELECTED_INDICES", "ADD_SELECTED_INDICES", "REMOVE_SELECTED_INDICES",
+     "CLEAR_SELECTION", "CLEAR_SELECTED_INDICES", "SET_SELECTION_TOOL",
+     # The paleoisochron controls live in the chain (they recompute the ages), but their
+     # inverse is still field values plus that same recompute, so undo covers them.
+     "SET_PALEOISOCHRON_MIN_AGE", "SET_PALEOISOCHRON_MAX_AGE", "SET_PALEOISOCHRON_STEP"}
+) | {
+    action
+    for action, (field, _setter) in _SIMPLE_SETTERS.items()
+    if field not in _DIFF_WARN_EXCLUDED
+}
+
 
 
 
@@ -639,6 +660,12 @@ def dispatch_action(store: Any, action: dict[str, Any]) -> None:
 
 
 
+
+    elif action_type == "_APPLY_SNAPSHOT_VALUES":
+        # The undo/redo mechanism writes a recorded field snapshot back. It is not in the
+        # undoable set, so applying history never records history.
+        store._snapshot.update(action.get("values") or {})
+        _recompute_paleoisochron_ages(store._snapshot)
 
     elif action_type == "SET_EXPORT_IMAGE_OPTIONS":
         merged = dict(store._snapshot["export_image_options"])

@@ -429,6 +429,14 @@ class AppStateGateway:
     def set_legend_update_callback(self, callback: Any) -> None:
         self._state.legend_update_callback = callback
 
+    def undo(self) -> bool:
+        """Take back the last undoable dispatch (the KDE undo-everything principle)."""
+        return self._store.undo()
+
+    def redo(self) -> bool:
+        """Reapply the last undone dispatch."""
+        return self._store.redo()
+
     def set_notify_callback(self, callback: Any) -> None:
         """Publish the window's inline-notice bar to code below the ui layer."""
         self._state.notify_callback = callback
