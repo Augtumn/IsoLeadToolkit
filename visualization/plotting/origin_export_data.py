@@ -33,7 +33,7 @@ def _hex_color(color: Any) -> str:
     try:
         return mcolors.to_hex(color)
     except Exception as err:
-        logger.debug("Unrecognized color spec %r: %s", color, err)
+        logger.warning("Unrecognized color spec %r: %s; using #333333", color, err)
         return "#333333"
 
 
@@ -48,7 +48,7 @@ def _extract_scatter_groups(ax: Any) -> list[dict[str, Any]]:
         return []
 
     groups: list[dict[str, Any]] = []
-    marker_map = app_state.group_marker_map or {}
+    marker_map = app_state.group_marker_map
     seen: set[str] = set()
 
     for coll in getattr(ax, "collections", []):
@@ -72,7 +72,8 @@ def _extract_scatter_groups(ax: Any) -> list[dict[str, Any]]:
         try:
             fc = coll.get_facecolors()
             color = _hex_color(fc[0]) if len(fc) > 0 else "#333333"
-        except Exception:
+        except Exception as err:
+            logger.warning("could not read a collection's facecolors (%s); using #333333", err)
             color = "#333333"
 
         groups.append({
@@ -92,7 +93,7 @@ def _extract_scatter_groups_3d(ax: Any) -> list[dict[str, Any]]:
         return []
 
     groups: list[dict[str, Any]] = []
-    marker_map = app_state.group_marker_map or {}
+    marker_map = app_state.group_marker_map
     seen: set[str] = set()
 
     for coll in getattr(ax, "collections", []):
@@ -116,7 +117,8 @@ def _extract_scatter_groups_3d(ax: Any) -> list[dict[str, Any]]:
         try:
             fc = coll.get_facecolors()
             color = _hex_color(fc[0]) if len(fc) > 0 else "#333333"
-        except Exception:
+        except Exception as err:
+            logger.warning("could not read a collection's facecolors (%s); using #333333", err)
             color = "#333333"
 
         groups.append({
@@ -145,7 +147,7 @@ def _extract_ternary_data(ax: Any) -> list[dict[str, Any]]:
         return []
 
     # ── recover raw ternary columns and per-sample group ─────────
-    embedding = getattr(app_state, "last_embedding", None)
+    embedding = app_state.last_embedding
     if embedding is None or embedding.shape[1] < 3:
         logger.debug("_extract_ternary_data: no embedding or <3 columns")
         return []
@@ -170,8 +172,8 @@ def _extract_ternary_data(ax: Any) -> list[dict[str, Any]]:
     embedding = embedding[:n]
     groups_series = groups_series[:n]
 
-    marker_map = app_state.group_marker_map or {}
-    palette = app_state.current_palette or {}
+    marker_map = app_state.group_marker_map
+    palette = app_state.current_palette
     ternary_cols = app_state.selected_ternary_cols
 
     groups_out: list[dict[str, Any]] = []
@@ -205,7 +207,7 @@ def _extract_isochron_lines(ax: Any) -> list[dict[str, Any]]:
     *intercept_err*, *n_points*, *mswd*, and optionally *age_ma*.
     We export each as a line overlay covering the current axis x-range.
     """
-    results = app_state.isochron_results or {}
+    results = app_state.isochron_results
     if not results:
         return []
 
@@ -214,7 +216,8 @@ def _extract_isochron_lines(ax: Any) -> list[dict[str, Any]]:
         try:
             xlim = ax.get_xlim()
             x_min, x_max = float(xlim[0]), float(xlim[1])
-        except Exception:
+        except Exception as err:
+            logger.warning("could not read the axes x-limits (%s); using 0-45", err)
             x_min, x_max = 0.0, 45.0
     else:
         x_min, x_max = 0.0, 45.0
@@ -526,7 +529,8 @@ def collect_origin_export_data(ax: Any, mode: str | None = None) -> dict[str, An
         try:
             xlim = ax.get_xlim()
             return float(xlim[0]), float(xlim[1])
-        except Exception:
+        except Exception as err:
+            logger.warning("could not read the axes x-limits (%s); using 0-45", err)
             return 0.0, 45.0
 
     if render_mode in _pb_geo_modes:
@@ -560,5 +564,5 @@ def collect_origin_export_data(ax: Any, mode: str | None = None) -> dict[str, An
         "overlay_data": overlay_data,
         "isochron_lines": isochron_lines,
         "equation_lines": equation_lines,
-        "title": str(getattr(app_state, "current_plot_title", "") or ""),
+        "title": str(app_state.current_plot_title or ""),
     }

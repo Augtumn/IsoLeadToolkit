@@ -71,7 +71,7 @@ class TernaryZoomEventFilter(QObject):
         Every panel has its own toolbar and the state mirrors one of them, so the tool must be read
         from the panel the event is over.
         """
-        for record in list(getattr(app_state, "plot_panel_windows", []) or []):
+        for record in list(app_state.plot_panel_windows or []):
             if record.canvas is not canvas:
                 continue
             toolbar = record.toolbar
@@ -95,7 +95,8 @@ class TernaryZoomEventFilter(QObject):
         factor = 0.85 if delta > 0 else 1.0 / 0.85
         try:
             x, y = float(coords[0]), float(coords[1])
-        except Exception:
+        except Exception as err:
+            logger.warning("could not read the zoom position (%s); ignoring the wheel step", err)
             return
         try:
             x0, x1 = axes.get_xlim()
@@ -205,7 +206,7 @@ class TernaryZoomEventFilter(QObject):
         """
         keys = ("tmin", "tmax", "lmin", "lmax", "rmin", "rmax")
         try:
-            manual = dict(app_state.ternary_manual_limits or {})
+            manual = dict(app_state.ternary_manual_limits)
             manual.update(dict(zip(keys, limits)))
             state_gateway.set_ternary_manual_limits(manual)
             state_gateway.set_ternary_auto_zoom(True)
@@ -269,7 +270,7 @@ class TernaryZoomEventFilter(QObject):
             data = axes.transData.inverted().transform(display)
             return float(data[0]), float(data[1])
         except Exception as err:
-            logger.debug("Ternary zoom Qt: coordinate mapping failed: %s", err)
+            logger.warning("Ternary zoom Qt: coordinate mapping failed: %s", err)
             return None
 
     # ── event filter ─────────────────────────────────────────────────────
@@ -467,7 +468,7 @@ class TernaryZoomEventFilter(QObject):
                 self._reset_ternary_view(axes)
                 logger.info("Ternary zoom reset by an outward drag.")
             else:
-                manual = dict(app_state.ternary_manual_limits or {})
+                manual = dict(app_state.ternary_manual_limits)
                 manual.update(dict(zip(_LIMIT_KEYS, limits)))
                 state_gateway.set_ternary_manual_limits(manual)
                 state_gateway.set_ternary_auto_zoom(True)

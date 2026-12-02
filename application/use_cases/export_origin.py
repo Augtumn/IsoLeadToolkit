@@ -49,7 +49,7 @@ def _lazy_import_originpro() -> Any:
         import originpro as _op
         _originpro = _op
     except ImportError as err:
-        logger.info("originpro not available: %s", err)
+        logger.warning("originpro is not importable; Origin export is unavailable: %s", err)
         _originpro = None
     return _originpro
 
@@ -79,7 +79,8 @@ def _export_symbol_size() -> int:
     """Origin symbol size derived from the plot point size."""
     try:
         size = int(round(float(app_state.point_size or 8) / 5.0))
-    except Exception:
+    except Exception as err:
+        logger.warning("point_size is not a usable number (%s); using symbol size 8", err)
         size = 8
     return max(_SYMBOL_SIZE_MIN, min(size, _SYMBOL_SIZE_MAX))
 
@@ -89,7 +90,7 @@ def _safe_sheet_call(notes: list[str], label: str, func, *args) -> bool:
         func(*args)
         return True
     except Exception as err:
-        logger.debug("Origin capability %s unavailable: %s", label, err)
+        logger.warning("Origin capability %s unavailable: %s", label, err)
         notes.append(f"{label} not applied")
         return False
 
@@ -109,7 +110,7 @@ def _apply_axis_range(
     try:
         op.lt_exec(command)
     except Exception as err:
-        logger.debug("Origin axis range for %s not applied: %s", axis_name, err)
+        logger.warning("Origin axis range for %s not applied: %s", axis_name, err)
         notes.append(f"axis range {axis_name} not applied")
         return False
     return True
@@ -463,7 +464,8 @@ def _build_origin_project(
                             age_str = str(age_val)
                     else:
                         age_str = str(iso.get("group", "iso"))
-                except Exception:
+                except Exception as err:
+                    logger.warning("could not read an isochron group's age (%s); using a generic label", err)
                     age_str = "iso"
                 name = _origin_sheet_name(f"{age_str}", "ISO_", sheet_names)
                 try:

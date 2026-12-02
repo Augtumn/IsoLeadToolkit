@@ -45,7 +45,8 @@ def _float_pair(value: Any, fallback: tuple[float, float]) -> tuple[float, float
     if isinstance(value, (list, tuple)) and len(value) >= 2:
         try:
             return float(value[0]), float(value[1])
-        except Exception:
+        except Exception as err:
+            logger.warning("adjust-text pair %r is not two numbers (%s); using %r", value, err, fallback)
             return fallback
     if isinstance(value, (int, float)):
         scalar = float(value)
@@ -61,13 +62,15 @@ def _resolve_adjust_text_settings() -> tuple[tuple[float, float], tuple[float, f
 
     try:
         iter_lim = int(app_state.adjust_text_iter_lim)
-    except Exception:
+    except Exception as err:
+        logger.warning("adjust_text_iter_lim is not a usable number (%s); using 120", err)
         iter_lim = 120
     iter_lim = max(10, min(1000, iter_lim))
 
     try:
         time_lim = float(app_state.adjust_text_time_lim)
-    except Exception:
+    except Exception as err:
+        logger.warning("adjust_text_time_lim is not a usable number (%s); using 0.25", err)
         time_lim = 0.25
     time_lim = max(0.05, min(2.0, time_lim))
 
@@ -86,7 +89,7 @@ def _lazy_import_adjust_text() -> Callable[..., Any] | None:
         # Keep third-party solver logs from flooding application log files.
         logging.getLogger('adjustText').setLevel(logging.WARNING)
     except Exception as err:
-        logger.debug("adjustText import skipped: %s", err)
+        logger.warning("adjustText is not importable; labels keep their static positions: %s", err)
         _adjust_text_fn = None
     return _adjust_text_fn
 
@@ -119,7 +122,8 @@ def _slope_angle_deg(ax: Any, x0: float, y0: float, x1: float, y1: float) -> flo
         p0 = ax.transData.transform((x0, y0))
         p1 = ax.transData.transform((x1, y1))
         return float(np.degrees(np.arctan2(p1[1] - p0[1], p1[0] - p0[0])))
-    except Exception:
+    except Exception as err:
+        logger.warning("could not map the slope through the display transform (%s); using data space", err)
         dx = x1 - x0
         if abs(dx) < _SLOPE_EPSILON:
             return 0.0
@@ -268,7 +272,7 @@ def _points_of_axes(ax: Any) -> dict[int, tuple[float, float]]:
             try:
                 offsets = collection.get_offsets()
             except Exception as err:
-                logger.debug("Could not read a collection's offsets: %s", err)
+                logger.warning("Could not read a collection's offsets: %s", err)
                 continue
             for index in range(len(offsets if offsets is not None else [])):
                 try:
@@ -300,7 +304,8 @@ def apply_adjust_text_to_labels(ax: Any, text_artists: list[Any] | None) -> None
         try:
             if not bool(txt.get_visible()):
                 continue
-        except Exception:
+        except Exception as err:
+            logger.warning("could not read a label's visibility (%s); skipping it", err)
             continue
         mode = _normalize_position_mode(getattr(txt, '_curve_label_position_mode', 'auto'))
         if mode == 'auto':
@@ -364,7 +369,8 @@ def apply_adjust_text_to_labels(ax: Any, text_artists: list[Any] | None) -> None
             x0, y0 = txt.get_position()
             target_x.append(float(x0))
             target_y.append(float(y0))
-        except Exception:
+        except Exception as err:
+            logger.warning("could not read a label position (%s); skipping the adjustment for these labels", err)
             target_x = []
             target_y = []
             break
