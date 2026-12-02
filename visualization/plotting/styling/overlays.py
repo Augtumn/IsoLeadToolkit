@@ -70,7 +70,7 @@ def refresh_overlay_visibility() -> None:
         return
 
     try:
-        overlay_artists = app_state.overlay_artists or {}
+        overlay_artists = app_state.overlay_artists
 
         style_visibility = {
             style_key: bool(getattr(app_state, toggle_attr, True))
@@ -83,7 +83,7 @@ def refresh_overlay_visibility() -> None:
 
         def _resolve_visible(style_key: str) -> bool:
             if isinstance(style_key, str) and style_key.startswith('plumbotectonics_curve:'):
-                group_visibility = app_state.plumbotectonics_group_visibility or {}
+                group_visibility = app_state.plumbotectonics_group_visibility
                 return bool(
                     app_state.show_plumbotectonics_curves
                     and group_visibility.get(style_key, True)

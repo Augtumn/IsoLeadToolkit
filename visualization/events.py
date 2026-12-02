@@ -36,7 +36,7 @@ def panel_figures() -> list[Any]:
     others showing their old buffer - the reported "a change appears in one window only".
     """
     figures: list[Any] = []
-    for record in list(getattr(app_state, "plot_panel_windows", []) or []):
+    for record in list(app_state.plot_panel_windows or []):
         figure = record.get("figure") if isinstance(record, dict) else None
         if figure is not None and figure not in figures:
             figures.append(figure)

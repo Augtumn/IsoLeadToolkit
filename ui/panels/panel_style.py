@@ -55,7 +55,7 @@ def record_panel_legend(**values) -> None:
     A panel keeps its own copy and the render mirrors it before drawing that panel; the scope
     switch is what makes one change apply to every panel as well.
     """
-    records = list(getattr(app_state, "plot_panel_windows", None) or [])
+    records = list(app_state.plot_panel_windows or [])
     if not records:
         return
     if legend_applies_to_all_panels():
@@ -193,7 +193,7 @@ class PanelStyleMixin:
             style_updates['legend_frame_edgecolor'] = legend_frame_edge_edit.text() or '#cbd5f5'
 
         # ---- line_styles 同步（拷贝后经 gateway 提交，避免被 store 回滚） ----
-        line_styles = dict(app_state.line_styles or {})
+        line_styles = dict(app_state.line_styles)
         line_width_updates = {
             'model_curve': float(style_updates.get('model_curve_width', app_state.model_curve_width)),
             'paleoisochron': float(style_updates.get('paleoisochron_width', app_state.paleoisochron_width)),

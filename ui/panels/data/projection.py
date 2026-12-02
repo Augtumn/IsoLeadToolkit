@@ -312,7 +312,7 @@ class DataPanelProjectionMixin:
 
     def _on_ternary_limit_param_change(self, key, value):
         """Update a single manual ternary limit parameter."""
-        manual = dict(app_state.ternary_manual_limits or {})
+        manual = dict(app_state.ternary_manual_limits)
         try:
             val = float(value)
         except (TypeError, ValueError):

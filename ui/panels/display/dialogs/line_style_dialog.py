@@ -204,7 +204,7 @@ def open_line_style_dialog(parent, style_key, swatch=None, on_applied=None) -> b
     def _apply():
         # Copy-then-submit: mutating app_state.line_styles in place is
         # silently rolled back by the next StateStore sync, losing edits.
-        current_styles = dict(app_state.line_styles or {})
+        current_styles = dict(app_state.line_styles)
         style_ref = dict(current_styles.get(style_key, {}) or {})
         if auto_color_check.isChecked():
             style_ref['color'] = None
@@ -245,7 +245,7 @@ def open_line_style_dialog(parent, style_key, swatch=None, on_applied=None) -> b
         elif style_key == 'isochron':
             state_gateway.set_isochron_line_width(style_ref['linewidth'])
             if label_checks:
-                options = dict(app_state.isochron_label_options or {})
+                options = dict(app_state.isochron_label_options)
                 for key, chk in label_checks.items():
                     options[key] = chk.isChecked()
                 state_gateway.set_isochron_label_options(options)

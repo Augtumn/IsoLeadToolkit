@@ -91,7 +91,7 @@ class MainWindowLegendOverlayMixin:
     def _on_overlay_checkbox_change(self, style_key, state):
         checked = state == Qt.Checked
         if self._is_plumbotectonics_group_style(style_key):
-            visibility = app_state.plumbotectonics_group_visibility or {}
+            visibility = app_state.plumbotectonics_group_visibility
             visibility[style_key] = checked
             state_gateway.set_plumbotectonics_group_visibility(visibility)
             self._refresh_plot()
@@ -100,7 +100,7 @@ class MainWindowLegendOverlayMixin:
             if checked:
                 state_gateway.set_show_isochrons(True)
                 try:
-                    selected = app_state.selected_indices or set()
+                    selected = app_state.selected_indices
                     if app_state.render_mode == "PB_EVOL_76" and len(selected) >= 2:
                         from visualization.events import calculate_selected_isochron
 
@@ -142,7 +142,7 @@ class MainWindowLegendOverlayMixin:
         """Raise the overlay's artists above the data on one axes."""
         if ax is None:
             return
-        overlay_map = app_state.overlay_artists or {}
+        overlay_map = app_state.overlay_artists
         artists = self._overlay_artists_for_style(style_key, overlay_map=overlay_map)
         if not artists:
             return

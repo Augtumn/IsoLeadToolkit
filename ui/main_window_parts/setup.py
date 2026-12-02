@@ -377,7 +377,7 @@ class MainWindowSetupMixin:
             # Show the user-friendly mode name (e.g. "Pb Evolution 206-207"
             # for the internal "PB_EVOL_76" code) via the locale table.
             mode = translate(str(app_state.render_mode))
-            group_cols = app_state.group_cols or []
+            group_cols = app_state.group_cols
             g = len(group_cols)
             text = translate(
                 "Samples: {n} | Mode: {mode} | Groups: {g}",

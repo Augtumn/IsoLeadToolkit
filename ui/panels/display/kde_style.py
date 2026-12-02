@@ -439,7 +439,7 @@ class DisplayPanelKdeStyleMixin:
                         translate("Clip maximum must exceed the clip minimum."),
                     )
                     return
-            current_styles = dict(app_state.line_styles or {})
+            current_styles = dict(app_state.line_styles)
             style_ref = dict(current_styles.get(style_key, {}) or {})
             style_ref['alpha'] = float(alpha_spin.value())
             style_ref['linewidth'] = float(width_spin.value())

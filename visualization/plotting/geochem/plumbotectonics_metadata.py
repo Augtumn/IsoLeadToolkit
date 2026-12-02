@@ -50,7 +50,7 @@ def _normalize_plumbotectonics_group_key(name: str) -> str:
 
 
 def _plumbotectonics_group_visible(style_key: str) -> bool:
-    visibility = app_state.plumbotectonics_group_visibility or {}
+    visibility = app_state.plumbotectonics_group_visibility
     return bool(visibility.get(style_key, True))
 
 

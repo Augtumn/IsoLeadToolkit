@@ -69,7 +69,7 @@ def render_isochron2_group(
                 if age_ma is not None and age_ma >= 0:
                     # Copy-then-submit: an in-place write here would be rolled
                     # back by the next StateStore sync.
-                    results = dict(app_state.isochron_results or {})
+                    results = dict(app_state.isochron_results)
                     entry = dict(results.get(grp, {}) or {})
                     entry['age_ma'] = age_ma
                     results[grp] = entry

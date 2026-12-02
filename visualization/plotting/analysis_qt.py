@@ -197,7 +197,7 @@ def show_embedding_correlation(parent_window=None) -> None:
 
     correlations = np.array(correlations)
 
-    embedding_type = getattr(app_state, 'last_embedding_type', 'Embedding')
+    embedding_type = app_state.last_embedding_type
     title = translate("Feature Correlation with {embedding} Axes").format(embedding=embedding_type)
     dialog, fig, canvas = _create_plot_dialog(title, 800, 400, parent_window)
     ax = fig.add_subplot(111)
@@ -256,7 +256,7 @@ def show_shepard_diagram(parent_window=None) -> None:
     from scipy.stats import spearmanr
     corr, _ = spearmanr(d_original, d_embedding)
 
-    embedding_type = getattr(app_state, 'last_embedding_type', 'Embedding')
+    embedding_type = app_state.last_embedding_type
     title = translate("Shepard Diagram ({embedding})").format(embedding=embedding_type)
     dialog, fig, canvas = _create_plot_dialog(title, 600, 600, parent_window)
     ax = fig.add_subplot(111)

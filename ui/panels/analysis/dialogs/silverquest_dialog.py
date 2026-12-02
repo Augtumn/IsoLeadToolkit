@@ -533,7 +533,7 @@ class SilverQuestDialog(QDialog):
         """Fill the grouping-column combo from the data panel's declarations."""
         frame = app_state.df_global
         candidates = candidate_group_columns(
-            frame, list(app_state.group_cols or [])
+            frame, list(app_state.group_cols)
         )
         self.grouping_combo.blockSignals(True)
         try:
@@ -1079,10 +1079,10 @@ class SilverQuestDialog(QDialog):
             sheet_name=app_state.sheet_name,
         )
 
-        groups = list(app_state.group_cols or [])
+        groups = list(app_state.group_cols)
         if ROLE_COLUMN not in groups:
             groups.append(ROLE_COLUMN)
-        state_gateway.set_group_data_columns(groups, list(app_state.data_cols or []))
+        state_gateway.set_group_data_columns(groups, list(app_state.data_cols))
         state_gateway.set_last_group_col(ROLE_COLUMN)
         state_gateway.set_visible_groups(None)
         state_gateway.bump_data_version()

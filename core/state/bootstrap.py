@@ -12,6 +12,81 @@ from .coercers import (
 DEFAULT_ELLIPSE_CONFIDENCE = 0.95
 
 
+#: The snapshot-held runtime fields whose defaults the store init used to read through
+#: getattr probes. The store now reads the concrete singletons directly, and the sync
+#: write-back used to create these attributes dynamically after construction - which made
+#: every reader probe. Declaring them here, before the store is attached, is what makes a
+#: direct read of a managed field sound. Defaults extracted mechanically from the probes
+#: they replace, not re-typed by hand.
+_EXPLICIT_SNAPSHOT_DEFAULTS = {
+    'active_subset_indices': None,
+    'adjust_text_in_progress': False,
+    'available_groups': [],
+    'current_feature_names': [],
+    'current_plot_title': '',
+    'data_version': 0,
+    'df_global': None,
+    'embedding_task_running': False,
+    'embedding_task_token': 0,
+    'initial_render_done': False,
+    'isochron_results': {},
+    'last_2d_cols': None,
+    'last_embedding': None,
+    'last_embedding_type': '',
+    'last_pca_components': None,
+    'last_pca_variance': None,
+    'legend_last_handles': None,
+    'legend_last_labels': None,
+    'legend_last_title': None,
+    'marginal_axes': None,
+    'ml_last_model_meta': None,
+    'ml_last_result': None,
+    'model_curve_models': None,
+    'overlay_artists': {},
+    'overlay_curve_label_data': [],
+    'overlay_label_refreshing': False,
+    'paleo_label_refreshing': False,
+    'paleoisochron_label_data': [],
+    'plumbotectonics_isoage_label_data': [],
+    'plumbotectonics_label_data': [],
+    'preserve_import_render_mode': False,
+    'saved_themes': {},
+    'selected_2d_confirmed': False,
+    'selected_3d_confirmed': False,
+    'selected_indices': set(),
+    'selected_isochron_data': None,
+    'selected_ternary_cols': [],
+    'selected_ternary_confirmed': False,
+    'selection_mode': False,
+    'selection_tool': None,
+}
+
+
+def declare_snapshot_fields(state: Any) -> None:
+    """Declare every snapshot-managed field on *state* with its default.
+
+    Registry fields come from fields.py; the runtime ones whose defaults the store used
+    to probe for come from the table above. Fields that are real properties or holders on
+    AppState are skipped; container defaults are instantiated fresh per AppState.
+    """
+    from .fields import SIMPLE_FIELDS
+
+    for field in SIMPLE_FIELDS:
+        name = field.name
+        if hasattr(type(state), name) or hasattr(state, name):
+            continue
+        default = field.default
+        if isinstance(default, (list, dict, set)):
+            default = type(default)()
+        setattr(state, name, default)
+    for name, default in _EXPLICIT_SNAPSHOT_DEFAULTS.items():
+        if hasattr(type(state), name) or hasattr(state, name):
+            continue
+        if isinstance(default, (list, dict, set)):
+            default = type(default)()
+        setattr(state, name, default)
+
+
 def sync_overlay_kde_styles(state: Any) -> None:
     """Initialize KDE style defaults and mirror them into overlay line styles.
 

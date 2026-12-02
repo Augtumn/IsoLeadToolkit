@@ -273,7 +273,7 @@ def collect_geochem_curve_data() -> dict[str, pd.DataFrame]:
     sheets: dict[str, pd.DataFrame] = {}
 
     # ---- paleoisochrons ----
-    paleo_entries = app_state.paleoisochron_label_data or []
+    paleo_entries = app_state.paleoisochron_label_data
     if paleo_entries:
         rows: list[dict[str, Any]] = []
         for e in paleo_entries:
@@ -294,7 +294,7 @@ def collect_geochem_curve_data() -> dict[str, pd.DataFrame]:
             sheets[_SHEET_PALEOISOCHRON] = pd.DataFrame(rows)
 
     # ---- isochron fits ----
-    iso_results = app_state.isochron_results or {}
+    iso_results = app_state.isochron_results
     if iso_results:
         iso_rows: list[dict[str, Any]] = []
         for grp, r in iso_results.items():
@@ -313,7 +313,7 @@ def collect_geochem_curve_data() -> dict[str, pd.DataFrame]:
             sheets[_SHEET_ISOCHRON] = pd.DataFrame(iso_rows)
 
     # ---- user equation overlays ----
-    eq_overlays = app_state.equation_overlays or []
+    eq_overlays = app_state.equation_overlays
     if eq_overlays:
         eq_rows: list[dict[str, Any]] = []
         for i, ov in enumerate(eq_overlays):

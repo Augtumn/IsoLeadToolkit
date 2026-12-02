@@ -105,7 +105,7 @@ def overlay_legend_items(
             }
             base_style = resolve_line_style(app_state, 'plumbotectonics_curve', base_fallback)
             group_palette = get_plumbotectonics_group_palette()
-            group_visibility = app_state.plumbotectonics_group_visibility or {}
+            group_visibility = app_state.plumbotectonics_group_visibility
             for entry in group_entries:
                 if not include_disabled and not group_visibility.get(entry['style_key'], True):
                     continue

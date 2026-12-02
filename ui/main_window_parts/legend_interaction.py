@@ -237,7 +237,7 @@ class MainWindowLegendInteractionMixin:
                 decompose_action.triggered.connect(
                     lambda checked=False, g=entry_key: self._choose_decomposition(g)
                 )
-            if (app_state.group_decomposition or {}) and entry_type in {"group", "parent"}:
+            if (app_state.group_decomposition) and entry_type in {"group", "parent"}:
                 clear_action = menu.addAction(translate("Collapse Decomposition"))
                 clear_action.triggered.connect(
                     lambda checked=False, g=entry_key: self.clear_group_decomposition(g)
@@ -378,7 +378,7 @@ class MainWindowLegendInteractionMixin:
         The state's group map belongs to one panel, so using it raised the artist of that panel and
         left the others as they were - part of why an edit looked like it applied to one window.
         """
-        panels = list(getattr(app_state, "plot_panel_states", []) or [])
+        panels = list(app_state.plot_panel_states or [])
         if panels:
             for panel in panels:
                 self._raise_group_in(panel, group)

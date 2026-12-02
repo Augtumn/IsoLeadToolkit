@@ -306,9 +306,11 @@ def test_restore_snapshot_rolls_back_on_bad_value(caplog) -> None:
 
     store = app_state.state_store
     before = store.snapshot()
-    with caplog.at_level(logging.ERROR, logger="core.state.store"):
+    with caplog.at_level(logging.WARNING, logger="core.state.store"):
         ok = store.restore_snapshot({"plot_dpi": "not-a-number"})
     assert ok is False
-    assert "Failed to apply restored snapshot" in caplog.text
+    # The restore boundary refuses the file at coercion time now, naming the field -
+    # the same refusal the sync failure and rollback used to produce, only earlier.
+    assert "the restore is refused" in caplog.text
     after = store.snapshot()
     assert after["plot_dpi"] == before["plot_dpi"]

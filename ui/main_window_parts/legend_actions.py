@@ -194,7 +194,7 @@ class MainWindowLegendActionsMixin(
             # written to (the children it looked for were not in the list it searched).
             groups = []
             if has_groups:
-                universe = [str(name) for name in (app_state.available_groups or [])]
+                universe = [str(name) for name in (app_state.available_groups)]
                 groups = universe or list(app_state.df_global[app_state.last_group_col].unique())
             overlay_entries = self._overlay_entries_for_legend()
 
@@ -202,7 +202,7 @@ class MainWindowLegendActionsMixin(
             query = str(search_edit.text() or "") if search_edit is not None else ""
             parent_map = {
                 parent: set(parent_children(app_state, parent))
-                for parent in (app_state.parent_groups or {})
+                for parent in (app_state.parent_groups)
             }
             groups_to_show = filter_legend_groups(list(groups), query, parent_map)
 
@@ -221,7 +221,7 @@ class MainWindowLegendActionsMixin(
                     }
                 )
 
-            order_keys = app_state.legend_item_order or []
+            order_keys = app_state.legend_item_order
             order_index = {key: idx for idx, key in enumerate(order_keys)}
             entries.sort(key=lambda e: order_index.get(self._legend_order_key(e["type"], e["key"]), 10_000))
 
@@ -236,7 +236,7 @@ class MainWindowLegendActionsMixin(
             # ancestor's block.
             parents = all_parents(app_state)
             if parents:
-                parent_names = set((app_state.parent_groups or {}).keys())
+                parent_names = set((app_state.parent_groups).keys())
                 child_parent: dict[str, str] = {
                     child: parent
                     for parent in parent_names

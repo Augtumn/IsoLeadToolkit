@@ -69,7 +69,7 @@ class DisplayThemeMixin:
             return
 
         # Overwriting an existing theme is destructive; confirm first.
-        existing = app_state.saved_themes or {}
+        existing = app_state.saved_themes
         if name in existing:
             reply = QMessageBox.question(
                 self,
@@ -150,7 +150,7 @@ class DisplayThemeMixin:
             'adjust_text_time_lim': self.adjust_time_lim_spin.value() if self.adjust_time_lim_spin else 0.25,
         }
 
-        saved_themes = dict(app_state.saved_themes or {})
+        saved_themes = dict(app_state.saved_themes)
         saved_themes[name] = theme_data
         state_gateway.set_saved_themes(saved_themes)
 
@@ -394,7 +394,7 @@ class DisplayThemeMixin:
             return
 
         if name in app_state.saved_themes:
-            saved_themes = dict(app_state.saved_themes or {})
+            saved_themes = dict(app_state.saved_themes)
             saved_themes.pop(name, None)
             state_gateway.set_saved_themes(saved_themes)
 

@@ -11,7 +11,7 @@ from ..config import CONFIG
 from ..cache import EmbeddingCache
 from ..overlay_state import OverlayState
 from ..legend_state import LegendState
-from .bootstrap import init_runtime_defaults, sync_overlay_kde_styles
+from .bootstrap import init_runtime_defaults, declare_snapshot_fields, sync_overlay_kde_styles
 from .store import StateStore, dispatch_or_apply
 from ._views import DataState, AlgorithmState, VisualState, GeochemState, StyleState, InteractionState
 
@@ -97,6 +97,8 @@ class AppState:
 
         sync_overlay_kde_styles(self)
         init_runtime_defaults(self, CONFIG)
+        # Snapshot fields must exist before the store reads them at construction.
+        declare_snapshot_fields(self)
         self.state_store = StateStore(self)
 
     def clear_plot_state(self) -> None:
@@ -417,16 +419,16 @@ class AppState:
         if mode == 'columns':
             action = {
                 'type': 'SET_ISOCHRON_ERROR_COLUMNS',
-                'sx_col': str(getattr(self.overlay, 'isochron_sx_col', '') or ''),
-                'sy_col': str(getattr(self.overlay, 'isochron_sy_col', '') or ''),
-                'rxy_col': str(getattr(self.overlay, 'isochron_rxy_col', '') or ''),
+                'sx_col': str(self.overlay.isochron_sx_col or ''),
+                'sy_col': str(self.overlay.isochron_sy_col or ''),
+                'rxy_col': str(self.overlay.isochron_rxy_col or ''),
             }
         else:
             action = {
                 'type': 'SET_ISOCHRON_ERROR_FIXED',
-                'sx_value': float(getattr(self.overlay, 'isochron_sx_value', 0.001) or 0.001),
-                'sy_value': float(getattr(self.overlay, 'isochron_sy_value', 0.001) or 0.001),
-                'rxy_value': float(getattr(self.overlay, 'isochron_rxy_value', 0.0) or 0.0),
+                'sx_value': float(self.overlay.isochron_sx_value or 0.001),
+                'sy_value': float(self.overlay.isochron_sy_value or 0.001),
+                'rxy_value': float(self.overlay.isochron_rxy_value or 0.0),
             }
         dispatch_or_apply(
             self,
@@ -445,8 +447,8 @@ class AppState:
             {
                 'type': 'SET_ISOCHRON_ERROR_COLUMNS',
                 'sx_col': str(value or ''),
-                'sy_col': str(getattr(self.overlay, 'isochron_sy_col', '') or ''),
-                'rxy_col': str(getattr(self.overlay, 'isochron_rxy_col', '') or ''),
+                'sy_col': str(self.overlay.isochron_sy_col or ''),
+                'rxy_col': str(self.overlay.isochron_rxy_col or ''),
             },
             lambda: setattr(self.overlay, 'isochron_sx_col', value),
         )
@@ -461,9 +463,9 @@ class AppState:
             self,
             {
                 'type': 'SET_ISOCHRON_ERROR_COLUMNS',
-                'sx_col': str(getattr(self.overlay, 'isochron_sx_col', '') or ''),
+                'sx_col': str(self.overlay.isochron_sx_col or ''),
                 'sy_col': str(value or ''),
-                'rxy_col': str(getattr(self.overlay, 'isochron_rxy_col', '') or ''),
+                'rxy_col': str(self.overlay.isochron_rxy_col or ''),
             },
             lambda: setattr(self.overlay, 'isochron_sy_col', value),
         )
@@ -478,8 +480,8 @@ class AppState:
             self,
             {
                 'type': 'SET_ISOCHRON_ERROR_COLUMNS',
-                'sx_col': str(getattr(self.overlay, 'isochron_sx_col', '') or ''),
-                'sy_col': str(getattr(self.overlay, 'isochron_sy_col', '') or ''),
+                'sx_col': str(self.overlay.isochron_sx_col or ''),
+                'sy_col': str(self.overlay.isochron_sy_col or ''),
                 'rxy_col': str(value or ''),
             },
             lambda: setattr(self.overlay, 'isochron_rxy_col', value),
@@ -496,8 +498,8 @@ class AppState:
             {
                 'type': 'SET_ISOCHRON_ERROR_FIXED',
                 'sx_value': float(value),
-                'sy_value': float(getattr(self.overlay, 'isochron_sy_value', 0.001) or 0.001),
-                'rxy_value': float(getattr(self.overlay, 'isochron_rxy_value', 0.0) or 0.0),
+                'sy_value': float(self.overlay.isochron_sy_value or 0.001),
+                'rxy_value': float(self.overlay.isochron_rxy_value or 0.0),
             },
             lambda: setattr(self.overlay, 'isochron_sx_value', value),
         )
@@ -512,9 +514,9 @@ class AppState:
             self,
             {
                 'type': 'SET_ISOCHRON_ERROR_FIXED',
-                'sx_value': float(getattr(self.overlay, 'isochron_sx_value', 0.001) or 0.001),
+                'sx_value': float(self.overlay.isochron_sx_value or 0.001),
                 'sy_value': float(value),
-                'rxy_value': float(getattr(self.overlay, 'isochron_rxy_value', 0.0) or 0.0),
+                'rxy_value': float(self.overlay.isochron_rxy_value or 0.0),
             },
             lambda: setattr(self.overlay, 'isochron_sy_value', value),
         )
@@ -529,8 +531,8 @@ class AppState:
             self,
             {
                 'type': 'SET_ISOCHRON_ERROR_FIXED',
-                'sx_value': float(getattr(self.overlay, 'isochron_sx_value', 0.001) or 0.001),
-                'sy_value': float(getattr(self.overlay, 'isochron_sy_value', 0.001) or 0.001),
+                'sx_value': float(self.overlay.isochron_sx_value or 0.001),
+                'sy_value': float(self.overlay.isochron_sy_value or 0.001),
                 'rxy_value': float(value),
             },
             lambda: setattr(self.overlay, 'isochron_rxy_value', value),
@@ -843,8 +845,8 @@ class AppState:
             {
                 'type': 'SET_LEGEND_SNAPSHOT',
                 'title': value,
-                'handles': getattr(self.legend, 'legend_last_handles', None),
-                'labels': getattr(self.legend, 'legend_last_labels', None),
+                'handles': self.legend.legend_last_handles,
+                'labels': self.legend.legend_last_labels,
             },
             lambda: setattr(self.legend, 'legend_last_title', value),
         )
@@ -859,9 +861,9 @@ class AppState:
             self,
             {
                 'type': 'SET_LEGEND_SNAPSHOT',
-                'title': getattr(self.legend, 'legend_last_title', None),
+                'title': self.legend.legend_last_title,
                 'handles': value,
-                'labels': getattr(self.legend, 'legend_last_labels', None),
+                'labels': self.legend.legend_last_labels,
             },
             lambda: setattr(self.legend, 'legend_last_handles', value),
         )
@@ -876,8 +878,8 @@ class AppState:
             self,
             {
                 'type': 'SET_LEGEND_SNAPSHOT',
-                'title': getattr(self.legend, 'legend_last_title', None),
-                'handles': getattr(self.legend, 'legend_last_handles', None),
+                'title': self.legend.legend_last_title,
+                'handles': self.legend.legend_last_handles,
                 'labels': value,
             },
             lambda: setattr(self.legend, 'legend_last_labels', value),

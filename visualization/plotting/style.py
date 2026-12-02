@@ -63,7 +63,7 @@ def refresh_plot_style() -> None:
     _apply_current_style()
 
     axes = []
-    for record in list(getattr(app_state, "plot_panel_windows", []) or []):
+    for record in list(app_state.plot_panel_windows or []):
         panel_axes = record.get("axes") if isinstance(record, dict) else None
         if panel_axes is not None and panel_axes not in axes:
             axes.append(panel_axes)
@@ -84,7 +84,7 @@ def refresh_plot_style() -> None:
         try:
             show_title = bool(app_state.show_plot_title)
             title_pad = float(app_state.title_pad)
-            current_title = getattr(app_state, 'current_plot_title', '') or target_ax.get_title()
+            current_title = app_state.current_plot_title or target_ax.get_title()
             if show_title:
                 target_ax.set_title(current_title, pad=title_pad)
             else:

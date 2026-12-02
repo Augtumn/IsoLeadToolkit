@@ -56,7 +56,7 @@ class CanvasFigureMixin:
         # buttons, and the copy that puts them on the main toolbar - runs for both cases, with
         # the first panel standing in for the single canvas. Returning early here is what once
         # left the main toolbar empty.
-        modes = [str(mode) for mode in list(getattr(app_state, "plot_panels", []) or [])]
+        modes = [str(mode) for mode in list(app_state.plot_panels)]
         records = self._build_panel_windows(modes) if len(modes) > 1 else []
         if records:
             canvas = records[0]["canvas"]

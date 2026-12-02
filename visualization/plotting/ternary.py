@@ -48,7 +48,7 @@ def _sanitize_limit_value(value: Any, default: float) -> float:
 
 
 def _resolve_manual_limits() -> tuple[float, float, float, float, float, float]:
-    manual = app_state.ternary_manual_limits or {}
+    manual = app_state.ternary_manual_limits
 
     tmin = _sanitize_limit_value(manual.get('tmin', 0.0), 0.0)
     tmax = _sanitize_limit_value(manual.get('tmax', 1.0), 1.0)
@@ -527,10 +527,10 @@ def apply_ternary_zoom_window(ax: Any, limits, *, store: bool = True) -> tuple[f
 
 def _last_ternary_components():
     """The components of the last ternary embedding, or None when there is none."""
-    embedding = getattr(app_state, "last_embedding", None)
+    embedding = app_state.last_embedding
     if embedding is None:
         return None
-    if str(getattr(app_state, "last_embedding_type", "") or "").upper() != "TERNARY":
+    if str(app_state.last_embedding_type or "").upper() != "TERNARY":
         return None
     try:
         arr = np.asarray(embedding, dtype=float)
@@ -543,7 +543,7 @@ def _last_ternary_components():
 
 def _stored_ternary_label_range() -> tuple[float, ...] | None:
     """The window the last render reported, from app_state.ternary_ranges."""
-    ranges = app_state.ternary_ranges or {}
+    ranges = app_state.ternary_ranges
     window: list[float] = []
     try:
         for key in ("t", "l", "r"):

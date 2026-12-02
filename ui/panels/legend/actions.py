@@ -127,7 +127,7 @@ class LegendActionsMixin:
         mirror of one panel and can be unset while a panel is on screen, which made the nudge
         report "no plot figure is initialized" and do nothing.
         """
-        records = list(getattr(app_state, "plot_panel_windows", None) or [])
+        records = list(app_state.plot_panel_windows or [])
         panel = next((record for record in records if record.active), records[0] if records else None)
         if panel is None and (app_state.fig is None or app_state.ax is None):
             logger.warning("Nudge ignored: no plot figure is initialized")
@@ -177,7 +177,7 @@ class LegendActionsMixin:
                 logger.warning("_auto_assign_styles failed: %s", e)
 
             if not color_pool:
-                existing = app_state.current_palette or {}
+                existing = app_state.current_palette
                 for group in groups:
                     color = existing.get(group)
                     if color and color not in color_pool:

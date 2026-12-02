@@ -79,7 +79,7 @@ class DataPanelProjectionBuildMixin(DataPanelProjectionGroupsBuildMixin):
         current = self.preset_combo.currentText()
         self.preset_combo.clear()
         self.preset_combo.addItem(translate("Custom"))
-        presets = dict(app_state.param_presets or {})
+        presets = dict(app_state.param_presets)
         for name in sorted(presets.keys()):
             self.preset_combo.addItem(name)
         idx = self.preset_combo.findText(current)
@@ -118,7 +118,7 @@ class DataPanelProjectionBuildMixin(DataPanelProjectionGroupsBuildMixin):
         if not name:
             return
 
-        presets = dict(app_state.param_presets or {})
+        presets = dict(app_state.param_presets)
         presets[name] = self._collect_params_snapshot()
         state_gateway.set_param_presets(presets)
         logger.info("Saved projection preset '%s' (%s presets total)", name, len(presets))
@@ -181,7 +181,7 @@ class DataPanelProjectionBuildMixin(DataPanelProjectionGroupsBuildMixin):
         name = self.preset_combo.currentText()
         if not name or name == translate("Custom"):
             return
-        presets = dict(app_state.param_presets or {})
+        presets = dict(app_state.param_presets)
         if name not in presets:
             return
 

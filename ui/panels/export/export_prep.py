@@ -36,7 +36,7 @@ class ExportPanelPrepMixin:
     def _resolve_group_col(self) -> str | None:
         """Resolve group column using current state fallback rules."""
         group_col = app_state.last_group_col
-        group_cols = list(app_state.group_cols or [])
+        group_cols = list(app_state.group_cols)
         if not group_col or group_col not in group_cols:
             if group_cols:
                 return group_cols[0]
@@ -48,13 +48,13 @@ class ExportPanelPrepMixin:
         df_global = app_state.df_global
         if df_global is None:
             return []
-        data_cols = list(app_state.data_cols or [])
+        data_cols = list(app_state.data_cols)
         return [c for c in data_cols if c in df_global.columns]
 
     def _resolve_2d_cols(self) -> list[str]:
         """Return valid 2D column selection with fallback defaults."""
         available = self._default_numeric_cols()
-        selected = [c for c in list(app_state.selected_2d_cols or []) if c in available]
+        selected = [c for c in list(app_state.selected_2d_cols) if c in available]
         if len(selected) >= 2:
             return selected[:2]
         return available[:2]
@@ -62,7 +62,7 @@ class ExportPanelPrepMixin:
     def _resolve_3d_cols(self) -> list[str]:
         """Return valid 3D column selection with fallback defaults."""
         available = self._default_numeric_cols()
-        selected = [c for c in list(app_state.selected_3d_cols or []) if c in available]
+        selected = [c for c in list(app_state.selected_3d_cols) if c in available]
         if len(selected) >= 3:
             return selected[:3]
         return available[:3]
@@ -100,8 +100,8 @@ class ExportPanelPrepMixin:
         else:
             expected_embedding_type = render_mode
 
-        cached_embedding = getattr(app_state, 'last_embedding', None)
-        cached_type = getattr(app_state, 'last_embedding_type', None)
+        cached_embedding = app_state.last_embedding
+        cached_type = app_state.last_embedding_type
         use_cached_embedding = (
             cached_embedding is not None
             and str(cached_type or '') == str(expected_embedding_type)
@@ -207,15 +207,15 @@ class ExportPanelPrepMixin:
         original_fig = app_state.fig
         original_ax = app_state.ax
         original_view = self._capture_axis_view(original_ax)
-        original_palette = dict(app_state.current_palette or {})
-        original_marker_map = dict(app_state.group_marker_map or {})
+        original_palette = dict(app_state.current_palette)
+        original_marker_map = dict(app_state.group_marker_map)
         locked_palette = self._palette_from_axis_collections(original_ax, original_palette)
         locked_marker_map = dict(original_marker_map)
         original_marginal_axes = app_state.marginal_axes
         original_show_marginal_kde = bool(app_state.show_marginal_kde)
         original_has_marginal_axes = bool(original_fig is not None and len(getattr(original_fig, 'axes', [])) > 1)
         original_marker_size = int(app_state.plot_marker_size)
-        original_font_sizes = dict(app_state.plot_font_sizes or {})
+        original_font_sizes = dict(app_state.plot_font_sizes)
 
         from PyQt5.QtWidgets import QApplication
 

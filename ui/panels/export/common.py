@@ -164,7 +164,7 @@ class ExportPanelCommonMixin:
     @staticmethod
     def _export_figure_metadata() -> dict[str, str]:
         """PDF document metadata: the plot title plus this application."""
-        title = str(getattr(app_state, 'current_plot_title', '') or '').strip()
+        title = str(app_state.current_plot_title or '').strip()
         metadata = {'Creator': 'IsotopesAnalyse', 'Producer': 'IsotopesAnalyse'}
         if title:
             metadata['Title'] = title

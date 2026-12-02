@@ -143,7 +143,7 @@ def apply_axis_limits(limits: dict | None = None, axes: Any = None) -> bool:
     recorded = dict(
         limits
         if limits is not None
-        else (app_state.locked_axis_limits or {})
+        else (app_state.locked_axis_limits)
     )
     if not recorded:
         return False
@@ -186,7 +186,7 @@ def apply_locked_axis_limits(axes: Any = None) -> bool:
     if axes is None:
         return False
 
-    recorded = dict(app_state.locked_axis_limits or {})
+    recorded = dict(app_state.locked_axis_limits)
     key = axes_kind(axes)
     if key not in recorded:
         fresh = read_axis_limits(axes)

@@ -46,9 +46,9 @@ class MainWindowLegendStyleMixin:
         color = QColorDialog.getColor(QColor(current_color), self, translate("Color for {group}").format(group=group))
         if color.isValid():
             new_hex = color.name()
-            updated_palette = dict(app_state.current_palette or {})
+            updated_palette = dict(app_state.current_palette)
             updated_palette[group] = new_hex
-            marker_map = dict(app_state.group_marker_map or {})
+            marker_map = dict(app_state.group_marker_map)
             state_gateway.set_palette_and_marker_map(updated_palette, marker_map)
             self._update_marker_swatch(group, swatch)
 
@@ -66,9 +66,9 @@ class MainWindowLegendStyleMixin:
     def _set_group_shape_value(self, group, marker_value, swatch):
         self._ensure_marker_shape_map()
         marker = marker_value or app_state.plot_marker_shape
-        updated_marker_map = dict(app_state.group_marker_map or {})
+        updated_marker_map = dict(app_state.group_marker_map)
         updated_marker_map[group] = marker
-        palette = dict(app_state.current_palette or {})
+        palette = dict(app_state.current_palette)
         state_gateway.set_palette_and_marker_map(palette, updated_marker_map)
         self._update_marker_swatch(group, swatch)
         self._refresh_plot()
@@ -122,7 +122,7 @@ class MainWindowLegendStyleMixin:
 
     def _set_parent_shape(self, parent, marker):
         """Apply a manual shape override for a parent group ('' = auto)."""
-        mapping = dict(app_state.parent_shape_map or {})
+        mapping = dict(app_state.parent_shape_map)
         if marker:
             mapping[parent] = marker
         else:
@@ -135,7 +135,7 @@ class MainWindowLegendStyleMixin:
 
         menu = QMenu(self)
         current = parent_shape(app_state, parent)
-        manual = bool((app_state.parent_shape_map or {}).get(parent))
+        manual = bool((app_state.parent_shape_map).get(parent))
 
         auto_action = QAction(translate("Auto (by order)"), self)
         auto_action.setCheckable(True)

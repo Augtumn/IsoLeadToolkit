@@ -118,7 +118,7 @@ def _draw_isochron_overlays(ax: Any, actual_algorithm: str) -> None:
             except Exception:
                 continue
 
-            results = dict(app_state.isochron_results or {})
+            results = dict(app_state.isochron_results)
             results[grp] = {
                 'slope': slope,
                 'intercept': intercept,

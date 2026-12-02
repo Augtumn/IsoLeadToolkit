@@ -31,11 +31,11 @@ def refresh_panel_labels(axes=None) -> None:
         targets = []
         if axes is not None:
             targets.append(axes)
-        for state in list(getattr(app_state, "plot_panel_states", []) or []):
+        for state in list(app_state.plot_panel_states or []):
             panel_axes = state.get("ax") if isinstance(state, dict) else None
             if panel_axes is not None and panel_axes not in targets:
                 targets.append(panel_axes)
-        for entry in list(getattr(app_state, "paleoisochron_label_data", None) or []):
+        for entry in list(app_state.paleoisochron_label_data):
             text = entry.get("text") if isinstance(entry, dict) else None
             owner = getattr(text, "axes", None)
             if owner is not None and owner not in targets:

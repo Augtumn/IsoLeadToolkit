@@ -45,8 +45,8 @@ class ClusteringDialog(QDialog):
         layout.setSpacing(10)
 
         # --- embedding info ---
-        embed = getattr(app_state, "last_embedding", None)
-        embed_type = getattr(app_state, "last_embedding_type", "") or ""
+        embed = app_state.last_embedding
+        embed_type = app_state.last_embedding_type or ""
         if embed is not None and hasattr(embed, "shape"):
             info = translate("Embedding: {type}  shape=({n},{d})").format(
                 type=str(embed_type),
@@ -131,7 +131,7 @@ class ClusteringDialog(QDialog):
         layout.addStretch()
 
     def _on_run(self):
-        embed = getattr(app_state, "last_embedding", None)
+        embed = app_state.last_embedding
         if embed is None:
             QMessageBox.warning(
                 self,
@@ -263,7 +263,7 @@ class ClusteringDialog(QDialog):
         df[col_label] = display_labels
         df[col_prob] = probs
 
-        current_groups = list(app_state.group_cols or [])
+        current_groups = list(app_state.group_cols)
         if col_label not in current_groups:
             current_groups.append(col_label)
         state_gateway.set_dataframe_and_source(
@@ -274,7 +274,7 @@ class ClusteringDialog(QDialog):
         state_gateway.bump_data_version()
         state_gateway.set_group_data_columns(
             current_groups,
-            list(app_state.data_cols or []),
+            list(app_state.data_cols),
         )
         state_gateway.set_last_group_col(col_label)
 

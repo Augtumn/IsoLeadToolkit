@@ -119,7 +119,7 @@ def _draw_equation_overlays(ax: Any) -> None:
     if not app_state.show_equation_overlays:
         return
 
-    overlays = app_state.equation_overlays or []
+    overlays = app_state.equation_overlays
     if not overlays:
         return
 

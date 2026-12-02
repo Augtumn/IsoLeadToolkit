@@ -94,7 +94,7 @@ class AnalysisPanelEquationMixin:
             },
         ]
 
-        working_overlays = list(app_state.equation_overlays or [])
+        working_overlays = list(app_state.equation_overlays)
 
         list_group = QGroupBox(translate("Equation Library"))
         list_group.setProperty('translate_key', 'Equation Library')

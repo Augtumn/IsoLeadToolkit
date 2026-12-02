@@ -25,7 +25,7 @@ def display_group_col(group_col: Any) -> str:
     name = str(group_col)
     if name != DECOMPOSED_GROUP_COLUMN:
         return name
-    spec = getattr(app_state, "group_decomposition", None) or {}
+    spec = app_state.group_decomposition
     base = str(spec.get(BASE_DECOMPOSITION_KEY, "") or "").strip()
     if not base:
         return translate("Decomposed groups")

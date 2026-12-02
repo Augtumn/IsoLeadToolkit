@@ -22,7 +22,7 @@ class AnalysisPanelMlMixin:
                 translate("Please load data first."),
             )
             return
-        if getattr(app_state, "last_embedding", None) is None:
+        if app_state.last_embedding is None:
             QMessageBox.warning(
                 self,
                 translate("Warning"),
@@ -72,7 +72,7 @@ class AnalysisPanelMlMixin:
                 translate("Please load data first."),
             )
             return
-        if getattr(app_state, "last_embedding", None) is None:
+        if app_state.last_embedding is None:
             QMessageBox.warning(
                 self,
                 translate("Warning"),

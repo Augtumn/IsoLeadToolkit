@@ -52,7 +52,7 @@ def _ensure_axes(dimensions: int | str = 2) -> Any | None:
     # When the window shows several panels, the render loop has already given each one its
     # axes with the right projection. Clearing the figure here would wipe the other panels, so
     # an axes that already fits is reused as it is.
-    if len(getattr(app_state, "plot_panels", []) or []) > 1 and app_state.ax is not None:
+    if len(app_state.plot_panels) > 1 and app_state.ax is not None:
         wanted = '3d' if dimensions == 3 else ('ternary' if dimensions == 'ternary' else None)
         if wanted is None:
             if current_name not in ('3d', 'ternary'):
@@ -244,7 +244,7 @@ def get_robust_pca_embedding(params: dict) -> np.ndarray | None:
 
 def _build_group_palette(unique_cats: list[Any]) -> dict[Any, str]:
     """Build or reuse a stable group -> color mapping."""
-    palette = dict(app_state.current_palette or {})
+    palette = dict(app_state.current_palette)
 
     prop_cycle = plt.rcParams.get('axes.prop_cycle', None)
     cycle_colors = []

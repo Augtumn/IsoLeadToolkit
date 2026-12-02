@@ -26,7 +26,7 @@ def show_neighborhood_search(parent=None):
             translate("Please load data first."),
         )
         return
-    if getattr(app_state, "last_embedding", None) is None:
+    if app_state.last_embedding is None:
         QMessageBox.warning(
             parent if parent else None,
             translate("Warning"),
@@ -197,7 +197,7 @@ class NeighborhoodSearchDialog(QDialog):
 
     def _get_embedding_and_groups(self):
         """Get the embedding array and group labels, handling subset."""
-        embedding = getattr(app_state, 'last_embedding', None)
+        embedding = app_state.last_embedding
         if embedding is None:
             return None, None, None
 
@@ -318,10 +318,10 @@ class NeighborhoodSearchDialog(QDialog):
         )
         state_gateway.bump_data_version()
 
-        groups = list(app_state.group_cols or [])
+        groups = list(app_state.group_cols)
         if col_name not in groups:
             groups.append(col_name)
-        data_cols = list(app_state.data_cols or [])
+        data_cols = list(app_state.data_cols)
         state_gateway.set_group_data_columns(groups, data_cols)
         state_gateway.set_last_group_col(col_name)
         state_gateway.bump_data_version()

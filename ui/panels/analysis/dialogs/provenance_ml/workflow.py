@@ -409,10 +409,10 @@ class ProvenanceMLWorkflowMixin:
             sheet_name=app_state.sheet_name,
         )
 
-        groups = list(app_state.group_cols or [])
+        groups = list(app_state.group_cols)
         if col_label not in groups:
             groups.append(col_label)
-        data_cols = list(app_state.data_cols or [])
+        data_cols = list(app_state.data_cols)
         state_gateway.set_group_data_columns(groups, data_cols)
         state_gateway.set_last_group_col(col_label)
         state_gateway.set_visible_groups(None)

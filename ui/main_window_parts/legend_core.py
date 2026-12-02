@@ -58,7 +58,7 @@ class MainWindowLegendCoreMixin:
 
     def _overlay_artists_for_style(self, style_key, overlay_map=None):
         if overlay_map is None:
-            overlay_map = app_state.overlay_artists or {}
+            overlay_map = app_state.overlay_artists
         artists = []
 
         def _extend_artists(value):
@@ -125,7 +125,7 @@ class MainWindowLegendCoreMixin:
         """Re-stack every panel from the legend order, then its tooltip on top."""
         from visualization.events import panel_figures, repaint_panels
 
-        records = list(getattr(app_state, "plot_panel_windows", []) or [])
+        records = list(app_state.plot_panel_windows or [])
         from visualization.event_handlers.pointer_events import _annotation_for
 
         for record in records:
@@ -180,7 +180,7 @@ class MainWindowLegendCoreMixin:
             logger.warning("_apply_legend_z_order_inner failed: %s", err)
 
         target_z = max_z + len(order)
-        overlay_map = app_state.overlay_artists or {}
+        overlay_map = app_state.overlay_artists
         group_map = app_state.group_to_scatter or {}
 
         # Density overlays tag their artists with the group they belong to
@@ -305,7 +305,7 @@ class MainWindowLegendCoreMixin:
 
     def _overlay_checked_state(self, style_key):
         if self._is_plumbotectonics_group_style(style_key):
-            visibility = app_state.plumbotectonics_group_visibility or {}
+            visibility = app_state.plumbotectonics_group_visibility
             return bool(app_state.show_plumbotectonics_curves and visibility.get(style_key, True))
         attr = OVERLAY_TOGGLE_MAP.get(style_key)
         if attr:

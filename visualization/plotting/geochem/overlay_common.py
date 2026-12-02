@@ -9,7 +9,7 @@ def _is_overlay_label_style_visible(style_key: str | None) -> bool:
     """Return whether labels for the style key should be visible."""
     style = str(style_key or '').strip()
     if style.startswith('plumbotectonics_curve:'):
-        group_visibility = app_state.plumbotectonics_group_visibility or {}
+        group_visibility = app_state.plumbotectonics_group_visibility
         return bool(
             app_state.show_plumbotectonics_curves
             and group_visibility.get(style, True)

@@ -392,7 +392,7 @@ class DataPanelProjectionGroupsBuildMixin:
         self.ternary_manual_limits_check.stateChanged.connect(self._on_ternary_manual_limits_change)
         ternary_layout.addWidget(self.ternary_manual_limits_check)
 
-        manual_limits = app_state.ternary_manual_limits or {}
+        manual_limits = app_state.ternary_manual_limits
         default_limits = dict(DEFAULT_TERNARY_MANUAL_LIMITS)
         default_limits.update({k: v for k, v in manual_limits.items() if k in default_limits})
 

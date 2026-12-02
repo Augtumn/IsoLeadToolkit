@@ -47,7 +47,7 @@ class MainWindowLegendGroupMixin:
 
     def _current_parent_groups(self):
         return {
-            str(k): list(v or []) for k, v in (app_state.parent_groups or {}).items()
+            str(k): list(v or []) for k, v in (app_state.parent_groups).items()
         }
 
     #: Grouping column holding the labels a decomposition produces. As far as the rest of the
@@ -71,16 +71,16 @@ class MainWindowLegendGroupMixin:
         declared grouping column. A map whose base is gone is a map of paths nobody can resolve, so it
         is dropped rather than carried along.
         """
-        spec = dict(app_state.group_decomposition or {})
+        spec = dict(app_state.group_decomposition)
         recorded = spec.pop(self.BASE_DECOMPOSITION_KEY, None)
         usable = [
-            *(str(column) for column in (app_state.group_cols or [])),
+            *(str(column) for column in (app_state.group_cols)),
             self.DECOMPOSED_GROUP_COLUMN,
         ]
         for candidate in (recorded, app_state.last_group_col):
             if candidate and str(candidate) in usable:
                 return spec, str(candidate)
-        declared = [str(column) for column in (app_state.group_cols or [])]
+        declared = [str(column) for column in (app_state.group_cols)]
         if declared:
             # Neither the recorded base nor the column in force can be grouped by - a role column from
             # an analysis dialog, say - so the split starts from the data's own first grouping column.
@@ -139,10 +139,10 @@ class MainWindowLegendGroupMixin:
             # know which groups the children came from.
             family = {
                 str(parent): [str(child) for child in list(children or [])]
-                for parent, children in (app_state.parent_groups or {}).items()
+                for parent, children in (app_state.parent_groups).items()
             }
             parents = {
-                parent: [c for c in children if c in set(app_state.available_groups or [])]
+                parent: [c for c in children if c in set(app_state.available_groups)]
                 for parent, children in family.items()
             }
             state_gateway.set_group_decomposition({})
@@ -155,10 +155,10 @@ class MainWindowLegendGroupMixin:
                     file_path=app_state.file_path,
                     sheet_name=app_state.sheet_name,
                 )
-                columns = [c for c in (app_state.group_cols or [])
+                columns = [c for c in (app_state.group_cols)
                            if c != self.DECOMPOSED_GROUP_COLUMN]
-                state_gateway.set_group_data_columns(columns, list(app_state.data_cols or []))
-            if base in (app_state.group_cols or []):
+                state_gateway.set_group_data_columns(columns, list(app_state.data_cols))
+            if base in (app_state.group_cols):
                 state_gateway.set_last_group_col(base)
             # The visible selection is narrowed to the groups that still exist. Collapsing the
             # decomposition took the children it had produced away, and leaving them in the set hid
@@ -202,18 +202,18 @@ class MainWindowLegendGroupMixin:
         state_gateway.set_dataframe_and_source(
             decomposed, file_path=app_state.file_path, sheet_name=app_state.sheet_name
         )
-        columns = list(app_state.group_cols or [])
+        columns = list(app_state.group_cols)
         if self.DECOMPOSED_GROUP_COLUMN not in columns:
             columns.append(self.DECOMPOSED_GROUP_COLUMN)
-        state_gateway.set_group_data_columns(columns, list(app_state.data_cols or []))
-        parents = dict(app_state.parent_groups or {})
+        state_gateway.set_group_data_columns(columns, list(app_state.data_cols))
+        parents = dict(app_state.parent_groups)
         parents.update(children)
         # Every parent this feature made comes from a path in the specification, so the ones the
         # specification no longer names are dropped rather than merged over: collapsing a step has
         # to remove the group it created, not leave it behind.
         from visualization.plotting.decomposition import SEPARATOR as _SEP, path_values
 
-        previous = dict(app_state.group_decomposition or {})
+        previous = dict(app_state.group_decomposition)
         previous.pop(self.BASE_DECOMPOSITION_KEY, None)
         for key in previous:
             parents.pop(_SEP.join(path_values(key)), None)
@@ -261,7 +261,7 @@ class MainWindowLegendGroupMixin:
         # what this feature is for, and that column is materialised in the frame like any other.
         # Only having no grouping column at all leaves nothing to split from.
         if base is None or base not in [
-            *(app_state.group_cols or []),
+            *(app_state.group_cols),
             self.DECOMPOSED_GROUP_COLUMN,
         ]:
             # No base to split from: the active column is the one a previous split produced.
@@ -315,7 +315,7 @@ class MainWindowLegendGroupMixin:
         if frame is None:
             return []
         candidates: list[str] = []
-        for column in [*(app_state.group_cols or []), *frame.columns]:
+        for column in [*(app_state.group_cols), *frame.columns]:
             name = str(column)
             if name in candidates or name not in frame.columns:
                 continue
@@ -553,7 +553,7 @@ class MainWindowLegendGroupMixin:
         visible_now = (
             set(app_state.visible_groups)
             if app_state.visible_groups is not None
-            else set(app_state.available_groups or [])
+            else set(app_state.available_groups)
         )
         shown = [child for child in children if child in visible_now]
         parent_check = QCheckBox()

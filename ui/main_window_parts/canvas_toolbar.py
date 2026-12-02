@@ -246,7 +246,7 @@ class CanvasToolbarMixin:
             except Exception as err:
                 logger.warning("Could not clear the selection tool: %s", err)
             self._sync_selection_tool_actions()
-            mode = str(getattr(app_state, "selection_mode", "") or "")
+            mode = str(app_state.selection_mode or "")
             if mode:
                 state_gateway.disable_selection_mode()
                 toggle_selection_mode(mode)

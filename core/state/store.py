@@ -212,6 +212,26 @@ class StateStore:
 
         allowed = SESSION_FIELDS | UI_STATE_FIELDS
         accepted = {key: value for key, value in payload.items() if key in allowed}
+        # Coerce at the boundary: the registry owns each field's shape, and a hand-edited or
+        # older file must not put a raw JSON value where every reader expects the normalized
+        # form. A value the coercer cannot fix refuses the file, which is the same observable
+        # outcome the sync failure and rollback used to produce, only earlier.
+        from .fields import SIMPLE_FIELDS
+
+        by_name = {field.name: field for field in SIMPLE_FIELDS}
+        for key in list(accepted):
+            field = by_name.get(key)
+            if field is None:
+                continue
+            coercer = field.restore or field.normalize
+            try:
+                accepted[key] = coercer(accepted[key])
+            except Exception as exc:
+                logger.warning(
+                    "Could not normalize %r from the session file (%s); the restore is refused",
+                    key, exc,
+                )
+                return False
         skipped = sorted(set(payload) - allowed - _META_KEYS - _DERIVED_KEYS)
         if skipped:
             logger.warning(

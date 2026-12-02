@@ -183,7 +183,7 @@ class LegendEditorsMixin:
         except Exception as exc:
             logger.warning("Failed to register palette in style manager: %s", exc)
 
-        custom_palettes = dict(app_state.custom_palettes or {})
+        custom_palettes = dict(app_state.custom_palettes)
         custom_palettes[name] = list(colors)
         state_gateway.set_custom_palettes(custom_palettes)
 
@@ -319,7 +319,7 @@ class LegendEditorsMixin:
             if marker:
                 shapes.append(marker)
 
-        custom_shape_sets = dict(app_state.custom_shape_sets or {})
+        custom_shape_sets = dict(app_state.custom_shape_sets)
         custom_shape_sets[name] = list(shapes)
         state_gateway.set_custom_shape_sets(custom_shape_sets)
         return name, shapes

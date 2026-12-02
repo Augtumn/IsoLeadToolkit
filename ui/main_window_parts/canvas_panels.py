@@ -126,7 +126,7 @@ class CanvasPanelsMixin:
             # render mode (titles, exports, parts of the render) agrees with the active panel
             # instead of being left on whichever mode the single-figure window last had.
             mode = record.mode
-            if mode and mode != str(getattr(app_state, "render_mode", "")):
+            if mode and mode != str(app_state.render_mode):
                 state_gateway.set_render_mode(mode)
             # The render-mode control follows the panel, as the navigation buttons do. Only while its dialog is
             # open: the mode is per panel, the control is one. getattr rather than except AttributeError - a window
@@ -249,8 +249,8 @@ class CanvasPanelsMixin:
 
         dialog = MultiPanelDialog(
             self,
-            panels=list(getattr(app_state, "plot_panels", []) or []),
-            default_mode=str(getattr(app_state, "render_mode", "2D") or "2D"),
+            panels=list(app_state.plot_panels),
+            default_mode=str(app_state.render_mode or "2D"),
         )
         if dialog.exec_() != dialog.Accepted:
             return

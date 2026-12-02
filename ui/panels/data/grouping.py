@@ -135,7 +135,7 @@ class DataPanelGroupingMixin:
         list_widget.setSelectionMode(QListWidget.MultiSelection)
         layout.addWidget(list_widget, 1)
 
-        current = set(app_state.group_cols or [])
+        current = set(app_state.group_cols)
         for col in list(app_state.df_global.columns):
             item = QListWidgetItem(str(col))
             item.setData(Qt.UserRole, col)
@@ -159,7 +159,7 @@ class DataPanelGroupingMixin:
                     translate("Please select at least one grouping column."),
                 )
                 return
-            state_gateway.set_group_data_columns(selected, list(app_state.data_cols or []))
+            state_gateway.set_group_data_columns(selected, list(app_state.data_cols))
             if app_state.last_group_col not in app_state.group_cols:
                 state_gateway.set_last_group_col(app_state.group_cols[0])
                 state_gateway.set_visible_groups(None)

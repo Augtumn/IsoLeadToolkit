@@ -31,9 +31,9 @@ class ExportPanelDataExportMixin:
         params = getattr(app_state, params_attr, {}) if params_attr else {}
         # V1V2: also export the discrimination formula parameters.
         if str(render_mode).upper() == "V1V2":
-            params = {**dict(params), **dict(app_state.v1v2_params or {})}
-        embedding = getattr(app_state, 'last_embedding', None)
-        embedding_type = getattr(app_state, 'last_embedding_type', None)
+            params = {**dict(params), **dict(app_state.v1v2_params)}
+        embedding = app_state.last_embedding
+        embedding_type = app_state.last_embedding_type
         pca_variance = app_state.last_pca_variance
         ax = app_state.ax
         axis_labels = {}

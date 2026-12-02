@@ -134,7 +134,7 @@ class PanelWindows:
                     "needs_fit": True,
                     # The placement the session held for this position, so a reopened session keeps its legends.
                     "legend": dict(
-                        (getattr(app_state, "plot_panel_legends", None) or {}).get(str(index)) or {}
+                        (app_state.plot_panel_legends).get(str(index)) or {}
                     ),
                 })
             )

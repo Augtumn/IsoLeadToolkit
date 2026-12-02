@@ -36,8 +36,8 @@ def build_data_signature(app_state: Any) -> tuple[Any, ...]:
 
     file_path = app_state.file_path or ''
     sheet_name = app_state.sheet_name or ''
-    data_cols = tuple(app_state.data_cols or [])
-    group_cols = tuple(app_state.group_cols or [])
+    data_cols = tuple(app_state.data_cols)
+    group_cols = tuple(app_state.group_cols)
     # Lightweight content probe: column names plus per-column means. This
     # catches same-shape files whose values changed without a version bump.
     content_probe: tuple[Any, ...] = ()

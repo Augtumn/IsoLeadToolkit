@@ -299,7 +299,7 @@ class GeoPanelOverlaysMixin:
         if not self._ensure_isochron_error_settings():
             return
 
-        selected = set(app_state.selected_indices or set())
+        selected = set(app_state.selected_indices)
 
         if selected:
             calculate_selected_isochron()

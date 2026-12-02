@@ -71,7 +71,7 @@ class Qt5AppSessionMixin:
             state_gateway.set_v1v2_params({**dict(app_state.v1v2_params), **saved_v1v2})
         state_gateway.set_point_size(session_data.get("point_size", app_state.point_size))
 
-        preserve_import_mode = bool(getattr(app_state, "preserve_import_render_mode", False))
+        preserve_import_mode = bool(app_state.preserve_import_render_mode)
         render_mode = session_data.get("render_mode") or app_state.algorithm
 
         if not preserve_import_mode:
