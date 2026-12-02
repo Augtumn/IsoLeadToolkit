@@ -206,6 +206,17 @@ def _annotation_for(figure: Any) -> Any:
     return found
 
 
+def existing_annotation_for(figure: Any) -> Any:
+    """The tooltip this figure already has, or None - never creates one.
+
+    A pass that only restacks artists must not leave a hidden annotation behind in every
+    panel; _annotation_for builds on demand, which is right for a hover and wrong here.
+    """
+    if figure is None:
+        return None
+    return _figure_annotations.get(figure)
+
+
 def clear_hover_highlight() -> bool:
     """Hide the tooltip of the readout; the marked sample is left alone.
 

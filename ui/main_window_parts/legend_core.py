@@ -126,27 +126,31 @@ class MainWindowLegendCoreMixin:
         from visualization.events import panel_figures, repaint_panels
 
         records = list(app_state.plot_panel_windows or [])
-        from visualization.event_handlers.pointer_events import _annotation_for
+        from visualization.event_handlers.pointer_events import existing_annotation_for
 
+        order = self._legend_order_from_list()
         for record in records:
             axes = record.get("axes") if isinstance(record, dict) else None
             if axes is None:
                 continue
-            self._apply_legend_z_order_inner(axes)
-            raise_tooltip_above_data(axes, _annotation_for(getattr(axes, "figure", None)))
+            # Called for every panel whatever the order is: the restack also keeps each
+            # panel's tooltip above its data, which an empty legend must not skip.
+            self._apply_legend_z_order_inner(axes, order)
+            raise_tooltip_above_data(axes, existing_annotation_for(getattr(axes, "figure", None)))
         if not records:
             # A single-figure window: the state's axes are the only ones there are.
-            self._apply_legend_z_order_inner()
+            self._apply_legend_z_order_inner(order=order)
             raise_tooltip_above_data(app_state.ax, app_state.annotation)
+        if order:
+            state_gateway.set_legend_item_order(
+                [self._legend_order_key(entry_type, entry_key) for entry_type, entry_key in order],
+            )
         repaint_panels()
 
-    def _apply_legend_z_order_inner(self, axes=None):
-        if not self._legend_list is not None or self._legend_list is None:
-            return
-        ax = axes if axes is not None else app_state.ax
-        if ax is None:
-            return
-
+    def _legend_order_from_list(self):
+        """The (type, key) order the legend list shows, top to bottom."""
+        if self._legend_list is None:
+            return []
         order = []
         for i in range(self._legend_list.count()):
             item = self._legend_list.item(i)
@@ -157,16 +161,27 @@ class MainWindowLegendCoreMixin:
             entry_key = meta.get("key")
             if entry_type and entry_key is not None:
                 order.append((entry_type, entry_key))
+        return order
+
+    def _apply_legend_z_order_inner(self, axes=None, order=None):
+        if self._legend_list is None:
+            return
+        ax = axes if axes is not None else app_state.ax
+        if ax is None:
+            return
+
+        if order is None:
+            order = self._legend_order_from_list()
 
         if not order:
             return
 
         max_z = 2
-        from visualization.event_handlers.pointer_events import _annotation_for
+        from visualization.event_handlers.pointer_events import existing_annotation_for
 
         # This panel's own tooltip: the state's annotation belongs to whichever panel is mirrored,
         # and raising that one above the data of this panel would move the wrong artist.
-        tooltip = _annotation_for(getattr(ax, "figure", None))
+        tooltip = existing_annotation_for(getattr(ax, "figure", None))
         tooltip_arrow = getattr(tooltip, "arrow_patch", None) if tooltip is not None else None
         try:
             for artist in ax.get_children():
@@ -248,13 +263,9 @@ class MainWindowLegendCoreMixin:
                         logger.warning("_apply_legend_z_order_inner failed: %s", err)
             target_z -= 1
 
-        state_gateway.set_legend_item_order(
-            [self._legend_order_key(entry_type, entry_key) for entry_type, entry_key in order],
-        )
-
-        from visualization.events import repaint_panels
-
-        repaint_panels()
+        # The order is one fact about the legend, not one per panel: the caller records it
+        # once. Writing it here meant a dispatch (and its sync) for every panel, and the
+        # repaint this function ended with doubled the caller's own.
 
     def _on_legend_rows_moved(self, *args):
         QTimer.singleShot(0, self._rebuild_legend_after_reorder)
@@ -269,7 +280,7 @@ class MainWindowLegendCoreMixin:
         self._update_legend_panel(title, handles, labels)
 
     def _move_legend_item_to_top(self, entry_type, entry_key):
-        if not self._legend_list is not None or self._legend_list is None:
+        if self._legend_list is None:
             return
         if QT_DEBUG_MODE:
             logger.debug("Move legend item to top: type=%s key=%s", entry_type, entry_key)

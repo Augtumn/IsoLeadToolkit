@@ -162,7 +162,7 @@ class MainWindowLegendActionsMixin(
 
     def _update_legend_panel(self, title, handles, labels):
         try:
-            if not self._legend_list is not None or self._legend_list is None:
+            if self._legend_list is None:
                 return
             # Keep the last payload so the search box can re-filter without a
             # full re-render.

@@ -352,7 +352,7 @@ def test_the_export_restore_repaints_through_the_shared_helper(wired, monkeypatc
     monkeypatch.setattr(
         legend_core.MainWindowLegendCoreMixin,
         "_apply_legend_z_order_inner",
-        lambda self, axes=None: restacked.append(axes),
+        lambda self, axes=None, order=None: restacked.append(axes),
     )
 
     host._apply_legend_z_order()

@@ -378,41 +378,12 @@ class MainWindowLegendInteractionMixin:
         The state's group map belongs to one panel, so using it raised the artist of that panel and
         left the others as they were - part of why an edit looked like it applied to one window.
         """
-        panels = list(app_state.plot_panel_states or [])
-        if panels:
-            for panel in panels:
-                self._raise_group_in(panel, group)
-        else:
-            self._raise_group_in(
-                {
-                    "ax": app_state.ax,
-                    "collections": list(app_state.scatter_collections or []),
-                    "group_to_scatter": dict(app_state.group_to_scatter or {}),
-                },
-                group,
-            )
-        for figure in self._panel_figures():
-            try:
-                figure.canvas.draw_idle()
-            except Exception as exc:
-                logger.warning("Could not repaint after bringing %s to front: %s", group, exc)
+        # One path, not three: the row moves to the top of the list (which records the
+        # order the state keeps), and the stacking is re-applied from that order - which
+        # also repaints every panel. Raising the artists by hand first used a different
+        # z value than the order pass, and the extra repaint drew the panels twice.
         self._move_legend_item_to_top("group", group)
-        # Keep the plot and the legend in step: the list order is the source of
-        # truth for stacking, so re-apply it after the row moved to the top.
         self._apply_legend_z_order()
-
-    def _raise_group_in(self, panel, group) -> None:
-        """Raise one group's artist inside one panel, using that panel's own map."""
-        artist = panel.group_to_scatter.get(group)
-        if artist is None:
-            return
-        try:
-            highest = 2
-            for collection in panel.collections:
-                highest = max(highest, collection.get_zorder())
-            artist.set_zorder(highest + 1)
-        except Exception as exc:
-            logger.warning("Failed to bring %s to front in a panel: %s", group, exc)
 
     def _panel_figures(self):
         """Every panel's figure, so a change is shown in all of them."""
