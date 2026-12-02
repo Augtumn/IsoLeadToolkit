@@ -8,6 +8,13 @@ import numpy as np
 
 from core import app_state, state_gateway
 
+
+#: Clamps for the adjustText knobs the user may set to any junk value.
+_ITER_LIM_MIN, _ITER_LIM_MAX = 10, 1000
+_TIME_LIM_MIN, _TIME_LIM_MAX = 0.05, 2.0
+
+#: The static-point guide subsamples to this many points before layout.
+_STATIC_POINT_CAP = 800
 logger = logging.getLogger(__name__)
 
 _SLOPE_EPSILON = 1e-10
@@ -65,14 +72,14 @@ def _resolve_adjust_text_settings() -> tuple[tuple[float, float], tuple[float, f
     except Exception as err:
         logger.warning("adjust_text_iter_lim is not a usable number (%s); using 120", err)
         iter_lim = 120
-    iter_lim = max(10, min(1000, iter_lim))
+    iter_lim = max(_ITER_LIM_MIN, min(_ITER_LIM_MAX, iter_lim))
 
     try:
         time_lim = float(app_state.adjust_text_time_lim)
     except Exception as err:
         logger.warning("adjust_text_time_lim is not a usable number (%s); using 0.25", err)
         time_lim = 0.25
-    time_lim = max(0.05, min(2.0, time_lim))
+    time_lim = max(_TIME_LIM_MIN, min(_TIME_LIM_MAX, time_lim))
 
     return force_text, force_static, expand, iter_lim, time_lim
 

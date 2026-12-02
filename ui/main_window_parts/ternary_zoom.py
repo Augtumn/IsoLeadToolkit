@@ -14,6 +14,9 @@ from PyQt5.QtWidgets import QApplication, QWidget
 from core import app_state, state_gateway
 from visualization.plotting.panel_labels import refresh_panel_labels
 
+
+#: One wheel notch scales the view by this factor (and its reciprocal zooms out).
+_ZOOM_STEP = 0.85
 logger = logging.getLogger(__name__)
 
 #: Keys of app_state.ternary_manual_limits in component order.
@@ -92,7 +95,7 @@ class TernaryZoomEventFilter(QObject):
             return
         if delta == 0:
             return
-        factor = 0.85 if delta > 0 else 1.0 / 0.85
+        factor = _ZOOM_STEP if delta > 0 else 1.0 / _ZOOM_STEP
         try:
             x, y = float(coords[0]), float(coords[1])
         except Exception as err:

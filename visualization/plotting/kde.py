@@ -25,6 +25,8 @@ _marginal_axes_for_figure: "weakref.WeakKeyDictionary" = weakref.WeakKeyDictiona
 _KDE_MAX_POINTS_DEFAULT = 5000
 _KDE_BW_ADJUST_DEFAULT = 1.0
 _KDE_BANDWIDTH_DEFAULT = 0.0
+_KDE_MAX_POINTS_FLOOR, _KDE_MAX_POINTS_CEILING = 200, 50000
+_KDE_CUT_MAX = 5.0
 _KDE_CUT_DEFAULT = 1.0
 _KDE_MIN_STD = 1e-12
 _KDE_BW_ADJUST_MIN = 0.05
@@ -441,9 +443,9 @@ def draw_marginal_kde(
     clip_min = style.get('clip_min')
     clip_max = style.get('clip_max')
     cumulative = bool(style.get('cumulative', False))
-    cut = max(0.0, min(float(style.get('cut', _KDE_CUT_DEFAULT)), 5.0))
+    cut = max(0.0, min(float(style.get('cut', _KDE_CUT_DEFAULT)), _KDE_CUT_MAX))
     log_transform = bool(style.get('log_transform', False))
-    max_points = max(200, min(max_points, 50000))
+    max_points = max(_KDE_MAX_POINTS_FLOOR, min(max_points, _KDE_MAX_POINTS_CEILING))
 
     logger.info(
         "Marginal KDE: rule=%s, absolute bandwidth=%s, bw_adjust=%.2f, gridsize=%d.",

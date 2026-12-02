@@ -27,6 +27,9 @@ def labeled_checkbox(label_key: str, default: bool, callback,
 
 #: One bar per severity, in the palette the rest of the window already uses. Colors carry
 #: the severity; no icons in the first version, so the bar stays translatable and small.
+
+#: A notice long enough to read, short enough to get out of the way.
+_NOTICE_TIMEOUT_MS = 6000
 _BAR_STYLES: dict[str, tuple[str, str, str]] = {
     #            background      border          text
     "info":    ("#eff6ff", "#93c5fd", "#1e3a8a"),
@@ -63,7 +66,7 @@ class InlineMessageBar(QFrame):
         self.hide()
 
     def open_message(self, text: str, severity: str = "warning",
-                     timeout_ms: int = 6000) -> None:
+                     timeout_ms: int = _NOTICE_TIMEOUT_MS) -> None:
         """Show *text* in *severity* colors, dismissing itself after the timeout."""
         background, border, text_color = _BAR_STYLES.get(severity, _BAR_STYLES["warning"])
         self.setStyleSheet(
@@ -103,7 +106,7 @@ def install_message_bar(host: QWidget) -> InlineMessageBar | None:
 
 
 def show_inline_message(host: QWidget, text: str, severity: str = "warning",
-                        timeout_ms: int = 6000) -> bool:
+                        timeout_ms: int = _NOTICE_TIMEOUT_MS) -> bool:
     """Show a non-blocking notice in *host*'s bar. False when the host cannot host one."""
     bar = install_message_bar(host)
     if bar is None:

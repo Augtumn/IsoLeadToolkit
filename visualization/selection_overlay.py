@@ -12,6 +12,10 @@ from matplotlib.patches import Ellipse
 logger = logging.getLogger(__name__)
 
 
+
+#: The hover highlight reads at a glance: 1.8x the marker size, never below 20pt.
+_HIGHLIGHT_ENLARGE = 1.8
+_HIGHLIGHT_MIN_SIZE = 20
 _DEFAULT_ELLIPSE_CONFIDENCE = 0.95
 
 
@@ -219,7 +223,7 @@ def refresh_selection_overlay_state(
             or getattr(state, "ellipse_confidence", 0.95)
         )
         base_marker_size = getattr(state, "plot_marker_size", state.point_size)
-        highlight_size = max(int(base_marker_size * 1.8), 20)
+        highlight_size = max(int(base_marker_size * _HIGHLIGHT_ENLARGE), _HIGHLIGHT_MIN_SIZE)
         axes = _overlay_axes(state)
         extras: list[Any] = []
         first_overlay = None
