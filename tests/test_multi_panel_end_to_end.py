@@ -247,7 +247,7 @@ def test_the_wheel_zooms_the_panel_it_is_over(wired) -> None:
         def angleDelta(self):
             return type("D", (), {"y": lambda self: 120})()
 
-    filter_ = TernaryZoomEventFilter.__new__(TernaryZoomEventFilter)
+    filter_ = TernaryZoomEventFilter(windows[1]["figure"].canvas, toolbar=None)
     filter_._zoom_cartesian(second, (5.0, 5.0), _Event())
 
     assert tuple(second.get_xlim()) != (0.0, 10.0), "the panel under the wheel zoomed"

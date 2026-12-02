@@ -28,6 +28,7 @@ from core.legend_state import wants_docked_legend
 #: (explicit interface, UI review item I).
 REQUIRES_MainWindowSetupMixin = (
     "_show_section_dialog",
+    "_reload_legend_panel",
 )
 
 logger = logging.getLogger(__name__)
@@ -525,6 +526,10 @@ class MainWindowSetupMixin:
 
         refresh_selection_overlay()
         repaint_panels()
+        self._reload_legend_panel()
+        # The legend check boxes follow the state: a reverted group visibility must show
+        # reverted, which only a rebuild of the list reads back.
+        self._reload_legend_panel()
 
     def _redo_triggered(self) -> None:
         """Redo, then repaint exactly as undo does."""

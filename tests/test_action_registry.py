@@ -115,3 +115,41 @@ def test_undo_with_empty_history_tells_the_status_bar(main_window, monkeypatch) 
     main_window._undo_triggered()
     assert main_window.statusBar().currentMessage()
 
+def test_the_back_button_drives_the_panels_view_history(main_window, monkeypatch) -> None:
+    """The wheel sets limits directly; the Back button is what returns through them."""
+    calls = []
+
+    class _StubToolbar:
+        def back(self):
+            calls.append("back")
+
+        def forward(self):
+            calls.append("forward")
+
+    class _StubCanvas:
+        @staticmethod
+        def draw_idle():
+            return None
+
+    stub = _StubToolbar()
+    stub.canvas = _StubCanvas()
+    monkeypatch.setattr(type(main_window), "_focused_toolbar", lambda self: stub)
+    monkeypatch.setattr(main_window, "_navigation_actions", [], raising=False)
+
+    main_window._navigation_action("back", "Back").trigger()
+    main_window._navigation_action("forward", "Forward").trigger()
+    assert calls == ["back", "forward"]
+
+
+def test_undo_reloads_the_legend_panel(main_window, monkeypatch) -> None:
+    """A reverted group visibility must read back reverted in the check boxes."""
+    reloaded = []
+    monkeypatch.setattr(type(main_window), "_reload_legend_panel",
+                        lambda self: reloaded.append(1))
+    import visualization.events as events
+
+    monkeypatch.setattr(events, "repaint_panels", lambda: None)
+    monkeypatch.setattr(events, "refresh_selection_overlay", lambda: None)
+    state_gateway.set_plot_style_grid(not app_state.plot_style_grid)
+    main_window._undo_triggered()
+    assert reloaded

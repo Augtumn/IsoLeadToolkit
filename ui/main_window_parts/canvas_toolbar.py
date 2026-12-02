@@ -132,7 +132,8 @@ class CanvasToolbarMixin:
             mode = str(getattr(getattr(toolbar, "mode", None), "name", "") or "").upper()
         except Exception as err:
             logger.warning("Could not read the panel's tool for the buttons: %s", err)
-        for action, kind in zip(self._navigation_actions or [], ("zoom", "pan", "home")):
+        for action, kind in zip(self._navigation_actions or [],
+                                ("zoom", "pan", "home", "back", "forward")):
             if not action.isCheckable():
                 continue
             wanted = kind.upper() in mode
@@ -161,6 +162,13 @@ class CanvasToolbarMixin:
                     target.canvas.draw_idle()
                 except Exception as err:
                     logger.warning("Could not go home in the panel: %s", err)
+                return
+            if kind in ("back", "forward"):
+                try:
+                    getattr(target, kind)()
+                    target.canvas.draw_idle()
+                except Exception as err:
+                    logger.warning("Could not move through the view history: %s", err)
                 return
             method = getattr(target, kind, None)
             if method is None:
@@ -226,6 +234,8 @@ class CanvasToolbarMixin:
                 self._navigation_action("zoom", translate("Zoom to Rectangle")),
                 self._navigation_action("pan", translate("Pan")),
                 self._navigation_action("home", translate("Home")),
+                self._navigation_action("back", translate("Back to previous view")),
+                self._navigation_action("forward", translate("Forward to next view")),
             ]
             self.toolbar.addSeparator()
             for action in self._navigation_actions:

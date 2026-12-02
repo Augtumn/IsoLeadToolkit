@@ -95,6 +95,8 @@ class TernaryZoomEventFilter(QObject):
             return
         if delta == 0:
             return
+        # Record the view before it changes, so the Back button can return to it.
+        self._push_view_history()
         factor = _ZOOM_STEP if delta > 0 else 1.0 / _ZOOM_STEP
         try:
             x, y = float(coords[0]), float(coords[1])
@@ -115,6 +117,16 @@ class TernaryZoomEventFilter(QObject):
         except Exception as err:
             logger.warning("Could not zoom the panel: %s", err)
 
+
+    def _push_view_history(self) -> None:
+        """Record the current view so matplotlib's Back button can return to it.
+
+        The wheel and the drag set limits directly, which never enters matplotlib's own
+        navigation stack - the reported "zoom cannot be undone". One push per applied
+        change is what makes Back mean one zoom step back.
+        """
+        if self._toolbar is not None:
+            self._toolbar.push_current()
 
     def _handle_wheel(self, axes, coords, event) -> None:
         """Wheel over the plot: zoom about the cursor (any plot type).
@@ -452,6 +464,7 @@ class TernaryZoomEventFilter(QObject):
         if window is None:
             logger.info("Ternary zoom drag ignored: the drawn window could not be read.")
             return
+        self._push_view_history()
         limits = drag_ternary_window(window, start, end)
         if limits is None:
             logger.info("Ternary zoom drag ignored: too short to be a gesture.")
