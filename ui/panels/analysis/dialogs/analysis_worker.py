@@ -19,13 +19,19 @@ from __future__ import annotations
 import logging
 from typing import Any, Callable
 
-from PyQt5.QtCore import QThread, pyqtSignal
+from PyQt5.QtCore import pyqtSignal
+
+from visualization.embedding_worker import CancellableWorker
 
 logger = logging.getLogger(__name__)
 
 
-class AnalysisWorker(QThread):
-    """Run *fn(*args, **kwargs)* on a worker thread."""
+class AnalysisWorker(CancellableWorker):
+    """Run *fn(*args, **kwargs)* on a worker thread.
+
+    The fn-based shape keeps its two-signal surface - every analysis dialog connects
+    exactly these - and inherits the cancellation primitive and the stop rule.
+    """
 
     finished_signal = pyqtSignal(object)
     failed = pyqtSignal(str)
@@ -37,14 +43,10 @@ class AnalysisWorker(QThread):
         parent: Any = None,
         **kwargs: Any,
     ) -> None:
-        super().__init__(parent)
+        super().__init__(0, parent)
         self._fn = fn
         self._args = args
         self._kwargs = kwargs
-        self._cancel_requested = False
-
-    def request_cancel(self) -> None:
-        self._cancel_requested = True
 
     def run(self) -> None:
         try:
@@ -69,17 +71,9 @@ def stop_analysis_worker(worker: Any, wait_ms: int = 5000) -> None:
     if worker is None:
         return
     try:
-        worker.request_cancel()
-        if worker.isRunning():
-            stopped = worker.wait(wait_ms)
-            if not stopped:
-                logger.error(
-                    "Analysis worker still running after %sms; leaving it "
-                    "alive to avoid destroying a running thread",
-                    wait_ms,
-                )
-                return
-        worker.deleteLater()
+        # One implementation of the discipline lives on the worker base; every owner
+        # (dialogs, the embedding orchestrator) shares it instead of re-typing it.
+        worker.stop_gracefully(wait_ms)
     except Exception as exc:
         logger.warning("Failed to stop analysis worker: %s", exc)
 
