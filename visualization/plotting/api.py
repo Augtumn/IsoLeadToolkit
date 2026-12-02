@@ -20,11 +20,8 @@ from .core import (
     get_robust_pca_embedding,
 )
 from .geochem.isochron_labels import refresh_paleoisochron_labels
-from .render import (
-    plot_embedding,
-    plot_2d_data,
-    plot_3d_data,
-)
+from .rendering.embedding_plot import plot_embedding
+from .rendering.raw import plot_2d_data, plot_3d_data
 
 __all__ = [
     # Embedding computation
