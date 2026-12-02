@@ -1174,13 +1174,6 @@ SIMPLE_FIELDS: tuple[StateField, ...] = (
         holder=None,
     ),
     StateField(
-        "hidden_groups",
-        set(),
-        normalize=coercers._as_set,
-        copy=coercers._as_set,
-        holder='legend',
-    ),
-    StateField(
         "parent_groups",
         {},
         normalize=coercers._normalize_str_list_map,

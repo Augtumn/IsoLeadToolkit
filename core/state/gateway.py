@@ -514,9 +514,6 @@ class AppStateGateway:
     def set_legend_display_mode(self, mode: Any) -> None:
         self._dispatch("SET_LEGEND_DISPLAY_MODE", mode=str(mode))
 
-    def set_hidden_groups(self, groups: Any) -> None:
-        self._dispatch("SET_HIDDEN_GROUPS", groups=set(groups or set()))
-
     def set_legend_columns(self, columns: int) -> None:
         self._dispatch("SET_LEGEND_COLUMNS", columns=columns)
 

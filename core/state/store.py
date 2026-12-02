@@ -284,9 +284,6 @@ class StateStore:
             return False
         # JSON round-trips sets/tuples as lists; restore their native types
         # so the mutation-diff check does not flag a false divergence.
-        for key in ("hidden_groups",):
-            if key in accepted and accepted[key] is not None:
-                accepted[key] = set(accepted[key])
         for key in (
             "legend_offset",
             "adjust_text_force_text",

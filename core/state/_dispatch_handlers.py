@@ -176,7 +176,6 @@ _SIMPLE_SETTERS: dict[str, tuple[str, Callable[[dict[str, Any]], object]]] = {
     'SET_LEGEND_DISPLAY_MODE': ('legend_display_mode', lambda action: str(action.get('mode', 'inline'))),
     'SET_LEGEND_COLUMNS': ('legend_columns', lambda action: int(action.get('columns', 0))),
     'SET_LEGEND_NUDGE_STEP': ('legend_nudge_step', lambda action: float(action.get('step', 0.02))),
-    'SET_HIDDEN_GROUPS': ('hidden_groups', lambda action: set(action.get('groups') or set())),
     'SET_LINE_STYLES': ('line_styles', lambda action: dict(action.get('line_styles') or {})),
     'SET_SAVED_THEMES': ('saved_themes', lambda action: dict(action.get('themes') or {})),
     'SET_CUSTOM_PALETTES': ('custom_palettes', lambda action: dict(action.get('palettes') or {})),

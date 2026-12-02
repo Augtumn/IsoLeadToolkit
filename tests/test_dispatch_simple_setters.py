@@ -34,7 +34,7 @@ def test_every_setter_is_callable_and_names_its_field() -> None:
 
 def test_the_table_is_what_keeps_the_chain_short() -> None:
     """A count, pinned: without the table this file grows again by a branch per action."""
-    assert len(_SIMPLE_SETTERS) == 141
+    assert len(_SIMPLE_SETTERS) == 140
 
 
 def test_a_simple_setter_still_reaches_the_snapshot() -> None:

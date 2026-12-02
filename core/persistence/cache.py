@@ -31,6 +31,10 @@ CACHE_PERSIST_MAX_BYTES = 50 * 1024 * 1024
 #: Cache file format version; a mismatch invalidates the whole file.
 CACHE_SCHEMA_VERSION = 1
 
+#: One write at a time: every save writes the same ``.tmp`` sibling, so two threads
+#: writing at once interleave into the temp file and the rename publishes the mixture.
+_cache_write_lock = threading.Lock()
+
 
 def _hashable(value: Any) -> Any:
     """Recursively convert JSON-decoded values into hashable ones.
@@ -61,8 +65,12 @@ def save_cache(cache: Any, path: Path) -> bool:
 
     Only ``np.ndarray`` values are saved; other payload types are skipped.
     """
+    if not _cache_write_lock.acquire(blocking=False):
+        # A write is already in flight; it carries a snapshot at least as new as this one.
+        logger.debug("Embedding cache write already in flight; skipping")
+        return False
     try:
-        entries = list(getattr(cache, "_store", {}).items())[-CACHE_PERSIST_ENTRIES:]
+        entries = list(cache.recent(CACHE_PERSIST_ENTRIES))
         arrays: dict[str, Any] = {}
         meta: list[dict[str, Any]] = []
         for idx, (key, value) in enumerate(entries):
@@ -97,6 +105,8 @@ def save_cache(cache: Any, path: Path) -> bool:
     except Exception:
         logger.exception("Failed to persist embedding cache to %s", path)
         return False
+    finally:
+        _cache_write_lock.release()
 
 
 def load_cache(cache: Any, app_state: Any, path: Path) -> int:

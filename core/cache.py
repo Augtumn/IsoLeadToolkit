@@ -103,5 +103,15 @@ class EmbeddingCache:
     def __len__(self) -> int:
         return len(self._store)
 
+    def recent(self, count: int) -> list[tuple[Hashable, Any]]:
+        """The *count* most recently used (key, value) pairs, oldest first.
+
+        Persistence needs the tail of the LRU order; reading the private store for it
+        made the cache's storage an implicit part of the public contract.
+        """
+        if count <= 0:
+            return []
+        return list(self._store.items())[-count:]
+
     def keys(self) -> Iterable[Hashable]:
         return list(self._store.keys())

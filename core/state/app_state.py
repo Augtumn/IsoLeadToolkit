@@ -807,18 +807,6 @@ class AppState:
         )
 
     @property
-    def hidden_groups(self) -> set[str]:
-        return self.legend.hidden_groups
-
-    @hidden_groups.setter
-    def hidden_groups(self, value: set[str]) -> None:
-        dispatch_or_apply(
-            self,
-            {'type': 'SET_HIDDEN_GROUPS', 'groups': set(value or set())},
-            lambda: setattr(self.legend, 'hidden_groups', value),
-        )
-
-    @property
     def legend_to_scatter(self) -> dict[Any, Any]:
         return self.legend.legend_to_scatter
 

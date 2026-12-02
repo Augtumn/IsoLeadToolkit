@@ -60,8 +60,7 @@ class LegendState:
         self.legend_frame_facecolor = '#ffffff'
         self.legend_frame_edgecolor = '#cbd5f5'
 
-        # Group visibility in legend
-        self.hidden_groups: set[str] = set()
+        # Legend entry to artist mapping
         self.legend_to_scatter: dict[Any, Any] = {}
 
         # Runtime callback (not persisted)

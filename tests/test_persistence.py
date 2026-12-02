@@ -32,7 +32,6 @@ def test_save_all_writes_both_files(tmp_path: Path, monkeypatch) -> None:
 
     state_gateway.set_render_mode("tSNE")
     state_gateway.set_param_presets({"my preset": {"algorithm": "UMAP"}})
-    state_gateway.set_hidden_groups({"Group A"})
 
     assert persistence.save_all(state_gateway) is True
 
@@ -42,8 +41,8 @@ def test_save_all_writes_both_files(tmp_path: Path, monkeypatch) -> None:
 
     ui = json.loads((tmp_path / "ui_state.json").read_text(encoding="utf-8"))
     assert ui["param_presets"]["my preset"]["algorithm"] == "UMAP"
-    # Sets must round-trip through JSON as lists (lossless via normalizers).
-    assert ui["hidden_groups"] == ["Group A"]
+    # A field with no reader is gone for good, not merely unwritten.
+    assert "hidden_groups" not in ui
 
 
 def test_an_empty_visibility_selection_persists_as_empty(tmp_path: Path, monkeypatch) -> None:
@@ -228,20 +227,20 @@ def test_restore_snapshot_normalizes_set_and_tuple_fields(tmp_path: Path, monkey
     monkeypatch.setattr(persistence, "SESSION_FILE", tmp_path / "params.json")
     monkeypatch.setattr(persistence, "UI_STATE_FILE", tmp_path / "ui_state.json")
 
-    state_gateway.set_hidden_groups({"A", "B"})
+    state_gateway.set_visible_groups(["A", "B"])
     state_gateway.set_legend_offset((0.1, 0.2))
     persistence.save_all(state_gateway)
 
     # Simulate a fresh process: wipe snapshot fields to defaults, then restore.
     store = app_state.state_store
-    store._snapshot["hidden_groups"] = set()
+    store._snapshot["visible_groups"] = None
     store._snapshot["legend_offset"] = (0.0, 0.0)
     store._sync_state()
 
     payload = persistence.load_ui_state()
     store.restore_snapshot(payload)
     snapshot = store.snapshot()
-    assert snapshot["hidden_groups"] == {"A", "B"}
+    assert snapshot["visible_groups"] == ["A", "B"]
     assert snapshot["legend_offset"] == (0.1, 0.2)
 
 

@@ -71,7 +71,7 @@ UI_STATE_FIELDS: frozenset[str] = frozenset({
     "legend_columns", "legend_display_mode", "legend_position", "legend_location",
     "legend_nudge_step", "legend_offset", "color_scheme",
     "current_palette", "group_marker_map", "legend_item_order",
-    "visible_groups", "hidden_groups",
+    "visible_groups",
     # isochron / paleoisochron / plumbotectonics
     "isochron_error_mode", "isochron_sx_col", "isochron_sy_col", "isochron_rxy_col",
     "isochron_sx_value", "isochron_sy_value", "isochron_rxy_value",

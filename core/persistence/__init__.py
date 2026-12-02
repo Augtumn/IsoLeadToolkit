@@ -34,6 +34,9 @@ logger = logging.getLogger(__name__)
 #: Guards against overlapping background autosave writes.
 _async_save_lock = threading.Lock()
 
+#: Refuse an archive whose contents expand beyond this; a real session is far smaller.
+SESSION_ARCHIVE_MAX_BYTES = 512 * 1024 * 1024
+
 #: Session archive format tag and version (export/import feature).
 SESSION_ARCHIVE_FORMAT = "isotopes-session"
 SESSION_ARCHIVE_VERSION = 1
@@ -65,8 +68,8 @@ IMMEDIATE_SAVE_ACTIONS: frozenset[str] = frozenset({
 def _json_safe(payload: dict[str, Any]) -> dict[str, Any]:
     """Convert snapshot values to JSON-serializable form.
 
-    Sets and tuples appear in several snapshot fields (hidden_groups,
-    legend_offset, adjust_text_*); they round-trip through ``_sync_state``
+    Sets and tuples appear in several snapshot fields (legend_offset,
+    adjust_text_*); they round-trip through ``_sync_state``
     normalizers on restore, so plain lists are lossless here.
     """
     out: dict[str, Any] = {}
@@ -373,6 +376,13 @@ def import_session(path: Any) -> dict[str, Any] | None:
             names = set(archive.namelist())
             if "manifest.json" not in names:
                 logger.warning("Session archive %s has no manifest", path)
+                return None
+            declared = sum(info.file_size for info in archive.infolist())
+            if declared > SESSION_ARCHIVE_MAX_BYTES:
+                logger.warning(
+                    "Session archive %s expands to %s bytes (limit %s); refusing it",
+                    path, declared, SESSION_ARCHIVE_MAX_BYTES,
+                )
                 return None
             manifest = json.loads(archive.read("manifest.json"))
             if manifest.get("format") != SESSION_ARCHIVE_FORMAT:
