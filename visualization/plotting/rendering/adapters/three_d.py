@@ -34,7 +34,7 @@ class ThreeDAdapter(Adapter):
     def prepare(self, context: RenderContext) -> Any:
         import pandas as pd
 
-        from ..common.state_access import _active_subset_indices, _df_global
+        from ..common.state_access import _active_subset_positions, _df_global
 
         df_global = _df_global()
         if df_global is None or len(df_global) == 0:
@@ -46,9 +46,10 @@ class ThreeDAdapter(Adapter):
             logger.error("Missing columns for 3D plot: %s", missing)
             return False
 
-        indices = _active_subset_indices()
+        frame_all = _df_global()
+        indices = _active_subset_positions(frame_all)
         if indices is not None:
-            frame = df_global.iloc[sorted(list(indices))].dropna(subset=columns).copy()
+            frame = df_global.iloc[sorted(indices)].dropna(subset=columns).copy()
         else:
             frame = df_global.dropna(subset=columns).copy()
         if frame.empty:

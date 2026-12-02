@@ -59,9 +59,9 @@ def _lazy_import_geochemistry() -> tuple[Any, Any]:
 
 def _get_analysis_data() -> tuple[np.ndarray | None, list[int] | None]:
     """Helper to get the data subset for analysis (all or selected)."""
-    subset_indices = _active_subset_indices()
     data_cols = _data_cols()
     df_global = _df_global()
+    subset_positions = _active_subset_positions(df_global)
 
     if df_global is None or df_global.empty:
         logger.warning("No source dataframe available for analysis data")
@@ -76,8 +76,8 @@ def _get_analysis_data() -> tuple[np.ndarray | None, list[int] | None]:
         logger.warning("Missing analysis columns: %s", missing)
         return None, None
 
-    if subset_indices is not None:
-        indices = sorted(list(subset_indices))
+    if subset_positions is not None:
+        indices = subset_positions
         if not indices:
             return None, None
         X = df_global.iloc[indices][data_cols].values
@@ -114,6 +114,7 @@ def _get_analysis_data() -> tuple[np.ndarray | None, list[int] | None]:
 # partially-initialized-module lookup failure.
 from .rendering.common.state_access import (
     _active_subset_indices,
+    _active_subset_positions,
     _data_cols,
     _df_global,
 )

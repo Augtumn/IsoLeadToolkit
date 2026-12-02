@@ -8,7 +8,7 @@ import pandas as pd
 
 from core import app_state
 
-from ..common.state_access import _active_subset_indices, _df_global
+from ..common.state_access import _active_subset_indices, _active_subset_positions, _df_global
 
 logger = logging.getLogger(__name__)
 
@@ -66,8 +66,8 @@ def prepare_plot_dataframe(
 
     subset_indices = _active_subset_indices()
     if subset_indices is not None:
-        indices_to_plot = sorted(list(subset_indices))
-        df_source = df_global.iloc[indices_to_plot].copy()
+        positions = _active_subset_positions(df_global) or []
+        df_source = df_global.iloc[positions].copy()
     else:
         df_source = df_global.copy()
 

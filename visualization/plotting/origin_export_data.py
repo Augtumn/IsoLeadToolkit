@@ -160,9 +160,11 @@ def _extract_ternary_data(ax: Any) -> list[dict[str, Any]]:
     if df is None:
         return []
 
-    indices = app_state.active_subset_indices
-    if indices is not None and len(indices) > 0:
-        df_sub = df.iloc[sorted(indices)]
+    from .rendering.common.state_access import _active_subset_positions
+
+    positions = _active_subset_positions(df)
+    if positions:
+        df_sub = df.iloc[sorted(positions)]
         groups_series = df_sub[group_col].fillna("Unknown").astype(str).values
     else:
         groups_series = df[group_col].fillna("Unknown").astype(str).values

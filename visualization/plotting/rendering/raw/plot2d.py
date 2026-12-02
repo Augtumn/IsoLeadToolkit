@@ -18,7 +18,7 @@ from ..common.legend import (
     _notify_legend_panel,
     _place_inline_legend,
 )
-from ..common.state_access import _active_subset_indices, _df_global
+from ..common.state_access import _active_subset_indices, _active_subset_positions, _df_global
 from ..kde import _resolve_kde_style, kde_compute_kwargs
 from visualization.plotting.tooltip import raise_tooltip_above_data
 from visualization.plotting.style import configure_constrained_layout
@@ -65,10 +65,9 @@ def _prepare_2d_dataframe(
     empty when the legend's visibility selection has no row in this projection; that is a
     result, not a failure, and the caller draws the empty frame.
     """
-    subset_indices = _active_subset_indices()
-    if subset_indices is not None:
-        indices_to_plot = sorted(list(subset_indices))
-        df_plot = df_global.iloc[indices_to_plot].dropna(subset=data_columns).copy()
+    subset_positions = _active_subset_positions(df_global)
+    if subset_positions is not None:
+        df_plot = df_global.iloc[subset_positions].dropna(subset=data_columns).copy()
     else:
         df_plot = df_global.dropna(subset=data_columns).copy()
 
