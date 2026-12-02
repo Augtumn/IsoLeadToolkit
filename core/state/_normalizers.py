@@ -97,7 +97,9 @@ def _payload_copy(value: Any) -> Any:
         return dict(value)
     if isinstance(value, list):
         return list(value)
-    return value
+    # Arrays and other copyables: the same fallback the store projection uses for the PCA diagnostics.
+    copier = getattr(value, "copy", None)
+    return copier() if callable(copier) else value
 
 
 
@@ -131,9 +133,9 @@ def sync_state_store_to_app(state: Any, snapshot: dict[str, Any]) -> None:
     state.embedding_task_token = int(snapshot["embedding_task_token"])
     state.embedding_task_running = bool(snapshot["embedding_task_running"])
     state.marginal_axes = snapshot["marginal_axes"]
-    state.last_pca_variance = snapshot["last_pca_variance"]
-    state.last_pca_components = snapshot["last_pca_components"]
-    state.current_feature_names = snapshot["current_feature_names"]
+    state.last_pca_variance = _payload_copy(snapshot["last_pca_variance"])
+    state.last_pca_components = _payload_copy(snapshot["last_pca_components"])
+    state.current_feature_names = _payload_copy(snapshot["current_feature_names"])
     state.adjust_text_in_progress = bool(snapshot["adjust_text_in_progress"])
     state.current_plot_title = str(snapshot["current_plot_title"])
     state.last_2d_cols = (
