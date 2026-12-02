@@ -86,7 +86,7 @@ def _panel_highlight_targets(sample_idx: int) -> list[tuple[Any, int]]:
     where the caller's own collection is the only place the sample is drawn.
     """
     targets: list[tuple[Any, int]] = []
-    for state in getattr(app_state, "plot_panel_states", []) or []:
+    for state in app_state.plot_panel_states or []:
         pair = state.sample_to_artist.get(int(sample_idx))
         if not pair:
             continue
@@ -106,7 +106,7 @@ def _panel_for(axes: Any) -> dict | None:
     second key - without it the panels whose axes had been rebuilt stopped resolving, and their tooltips and
     box selection did nothing.
     """
-    states = list(getattr(app_state, "plot_panel_states", []) or [])
+    states = list(app_state.plot_panel_states or [])
     for state in states:
         if state.ax is axes:
             return state
@@ -390,18 +390,6 @@ def _resolve_group_at(event: Any):
         if key == value or str(key) == str(value):
             return key
     return value
-
-
-def _figures_for_panels() -> list[Any]:
-    """The figures the panels draw into, so a change can be repainted in all of them."""
-    figures: list[Any] = []
-    for record in getattr(app_state, "plot_panel_windows", []) or []:
-        figure = record.figure
-        if figure is not None and figure not in figures:
-            figures.append(figure)
-    if not figures and app_state.fig is not None:
-        figures.append(app_state.fig)
-    return figures
 
 
 def _log_click(event: Any) -> None:

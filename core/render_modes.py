@@ -140,14 +140,6 @@ def capabilities_for(mode: object) -> ModeCapabilities:
     return MODE_CAPABILITIES.get(str(mode), ModeCapabilities())
 
 
-def modes_using_geochem_params() -> tuple[str, ...]:
-    """The modes that draw from the geochemistry parameters.
-
-    Editing a model or a parameter is worth a redraw in these modes and in no others.
-    """
-    return tuple(mode for mode in RENDER_MODE_VALUES if MODE_CAPABILITIES[mode].uses_geochem_params)
-
-
 def algorithm_modes() -> tuple[str, ...]:
     """The modes that name an algorithm: they have one and can run asynchronously.
 
