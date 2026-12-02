@@ -36,6 +36,14 @@ from .legend_styles import MainWindowLegendStyleMixin
 from visualization.plotting.grouping import all_parents, parent_children
 from core.legend_state import wants_docked_legend
 
+#: Entries without a recorded position sort last, after every ordered one.
+_LEGEND_SORT_FALLBACK = 10_000
+
+#: Search keystrokes are debounced: each one rebuilds the whole list, and a thousand-group
+#: list rebuilt per key is a stutter the user feels while typing.
+_LEGEND_SEARCH_DEBOUNCE_MS = 200
+
+
 #: Methods this class expects from the classes it is composed with
 #: (explicit interface, UI review item I).
 REQUIRES_MainWindowLegendActionsMixin = (
@@ -95,6 +103,8 @@ class MainWindowLegendActionsMixin(
     #: children are still groups, with their own colour, shape and visibility.
     _collapsed_legend_parents = None
     legend_search_edit = None
+    #: Debounces the legend search box; created on first use.
+    _legend_search_timer = None
 
     def _toggle_parent_collapsed(self, parent) -> None:
         """Fold or unfold one parent group's rows, then redraw the list alone.
@@ -132,6 +142,16 @@ class MainWindowLegendActionsMixin(
             self._apply_legend_z_order()
         self._refresh_plot()
 
+    def _find_legend_item(self, entry_key):
+        """The row showing (type, key), or None."""
+        entry_type, key = entry_key
+        for index in range(self._legend_list.count()):
+            item = self._legend_list.item(index)
+            meta = item.data(Qt.UserRole) or {}
+            if meta.get("type") == entry_type and meta.get("key") == key:
+                return item
+        return None
+
     def _on_legend_search_return(self):
         """Enter in the legend search box jumps to the next matching entry."""
         legend_list = self._legend_list
@@ -147,7 +167,27 @@ class MainWindowLegendActionsMixin(
                 return
 
     def _on_legend_search_changed(self, _query=""):
-        """Re-filter the legend list for the current search text."""
+        """Re-filter once the typing settles.
+
+        Every filter rebuilds the list, so applying it per keystroke threw the list away
+        while the user was still typing. The timer restarts on each key and fires once.
+        """
+        self._ensure_legend_search_timer().start(_LEGEND_SEARCH_DEBOUNCE_MS)
+
+    def _ensure_legend_search_timer(self):
+        """The debounce timer, created once per host."""
+        if self._legend_search_timer is not None:
+            return self._legend_search_timer
+        from PyQt5.QtCore import QTimer
+
+        timer = QTimer(self)
+        timer.setSingleShot(True)
+        timer.timeout.connect(self._apply_legend_search)
+        self._legend_search_timer = timer
+        return timer
+
+    def _apply_legend_search(self):
+        """Apply the debounced filter: rebuild the list from the payload in hand."""
         payload = self._legend_panel_payload
         if payload is None:
             return
@@ -164,6 +204,7 @@ class MainWindowLegendActionsMixin(
         try:
             if self._legend_list is None:
                 return
+            self._ensure_legend_search_timer()
             # Keep the last payload so the search box can re-filter without a
             # full re-render.
             self._legend_panel_payload = (title, handles, labels)
@@ -179,6 +220,14 @@ class MainWindowLegendActionsMixin(
             # rebuild the whole list and would otherwise reset the view).
             scrollbar = self._legend_list.verticalScrollBar()
             previous_scroll = scrollbar.value() if scrollbar is not None else 0
+            # The row under the cursor is remembered by key, not index: a rebuild that loses
+            # it drops the user back at the top of a thousand-group list.
+            previous_key = None
+            current_item = self._legend_list.currentItem()
+            if current_item is not None:
+                meta = current_item.data(Qt.UserRole) or {}
+                if meta.get("type") and meta.get("key") is not None:
+                    previous_key = (meta.get("type"), meta.get("key"))
 
             self._legend_list.clear()
 
@@ -223,7 +272,7 @@ class MainWindowLegendActionsMixin(
 
             order_keys = app_state.legend_item_order
             order_index = {key: idx for idx, key in enumerate(order_keys)}
-            entries.sort(key=lambda e: order_index.get(self._legend_order_key(e["type"], e["key"]), 10_000))
+            entries.sort(key=lambda e: order_index.get(self._legend_order_key(e["type"], e["key"]), _LEGEND_SORT_FALLBACK))
 
             if has_groups:
                 self._ensure_marker_shape_map()
@@ -311,6 +360,10 @@ class MainWindowLegendActionsMixin(
             self._apply_legend_z_order()
             if scrollbar is not None:
                 scrollbar.setValue(previous_scroll)
+            if previous_key is not None:
+                restored = self._find_legend_item(previous_key)
+                if restored is not None:
+                    self._legend_list.setCurrentItem(restored)
         except Exception as exc:
             import traceback
 

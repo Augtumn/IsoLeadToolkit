@@ -307,7 +307,11 @@ class MainWindowLegendInteractionMixin:
                 or app_state.last_group_col not in app_state.df_global.columns):
             return
 
-        groups = list(app_state.available_groups or app_state.df_global[app_state.last_group_col].unique())
+        # One definition of "the groups the plot knows" - the same one the batch helpers use,
+        # rather than a second copy of the same fallback.
+        groups = self._legend_groups()
+        if not groups:
+            return
         if app_state.visible_groups is None:
             current_visible = set(groups)
         else:
