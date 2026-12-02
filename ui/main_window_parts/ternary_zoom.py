@@ -125,8 +125,16 @@ class TernaryZoomEventFilter(QObject):
         navigation stack - the reported "zoom cannot be undone". One push per applied
         change is what makes Back mean one zoom step back.
         """
-        if self._toolbar is not None:
-            self._toolbar.push_current()
+        push = getattr(self._toolbar, "push_current", None)
+        if push is None:
+            # A toolbar stub, or a matplotlib that renamed the method: losing the history
+            # entry is a small loss, while raising here would take the zoom with it.
+            logger.debug("The panel toolbar cannot record a view; the zoom still applies")
+            return
+        try:
+            push()
+        except Exception as err:
+            logger.warning("Could not record the view for the Back button: %s", err)
 
     def _handle_wheel(self, axes, coords, event) -> None:
         """Wheel over the plot: zoom about the cursor (any plot type).

@@ -94,6 +94,80 @@ def _solve_age_scipy(
         return None
 
 
+def _stage_age_residual(
+    t_years: float,
+    s206: float,
+    s207: float,
+    anchor_206: float,
+    anchor_207: float,
+    evolution_start: float,
+    l238: float,
+    l235: float,
+    u_ratio: float,
+) -> float:
+    """Residual of a single-stage model-age equation, for one sample and one time.
+
+    Both stages solve the same shape and differ only in the anchor ratio and the
+    time the evolution started, so the equation lives here once. It used to be
+    written out four times - scalar and array, single and two stage - and a
+    change to the equation would have had to find all four.
+    """
+    denom = np.exp(l238 * evolution_start) - np.exp(l238 * t_years)
+    denom = _safe_scalar_denominator(float(denom))
+    num = np.exp(l235 * evolution_start) - np.exp(l235 * t_years)
+
+    if abs(s206 - anchor_206) < _RATIO_DIFF_FLOOR:
+        return _SOLVER_GUARD_VALUE
+
+    ratio = (s207 - anchor_207) / (s206 - anchor_206)
+    return ratio - u_ratio * num / denom
+
+
+def _solve_stage_ages(
+    Pb206_204_S: Any,
+    Pb207_204_S: Any,
+    *,
+    anchor_206: float,
+    anchor_207: float,
+    evolution_start: float,
+    params: dict[str, Any],
+) -> np.ndarray | float | None:
+    """Model ages (Ma) for a scalar or an array, one solve per sample.
+
+    A scalar that cannot be solved returns None; an array reports NaN in that
+    position. The two conventions are the module's existing contract - callers
+    depend on them - so they are kept, in one place.
+    """
+    l238 = params['lambda_238']
+    l235 = params['lambda_235']
+    u_ratio = params['U_ratio']
+
+    S206 = np.asarray(Pb206_204_S)
+    S207 = np.asarray(Pb207_204_S)
+
+    def _solve(s206: float, s207: float) -> float:
+        def f(t: float) -> float:
+            return _stage_age_residual(
+                t, s206, s207, anchor_206, anchor_207, evolution_start,
+                l238, l235, u_ratio,
+            )
+
+        t_result = _solve_age_scipy(f, bounds=_AGE_SOLVER_BOUNDS)
+        return float(t_result) / 1e6 if t_result is not None else np.nan
+
+    if S206.ndim == 0:
+        solved = _solve(float(S206), float(S207))
+        return None if np.isnan(solved) else solved
+
+    results = []
+    for s206, s207 in zip(S206.ravel(), S207.ravel()):
+        if np.isnan(s206) or np.isnan(s207):
+            results.append(np.nan)
+            continue
+        results.append(_solve(s206, s207))
+    return np.array(results).reshape(S206.shape)
+
+
 def calculate_single_stage_age(
     Pb206_204_S: np.ndarray | float,
     Pb207_204_S: np.ndarray | float,
@@ -113,61 +187,18 @@ def calculate_single_stage_age(
         initial_age: initial evolution time T (defaults to params['T2'])
 
     Returns:
-        np.ndarray or float: model age (Ma)
+        np.ndarray or float: model age (Ma); None (scalar) or NaN (array) when unsolved.
     """
     if params is None:
         params = engine.params
-
-    l238 = params['lambda_238']
-    l235 = params['lambda_235']
-    T = initial_age if initial_age is not None else params['T2']
-
-    a0_val = params['a0']
-    b0_val = params['b0']
-    u_ratio = params['U_ratio']
-
-    # Normalize to arrays for uniform handling
-    S206 = np.asarray(Pb206_204_S)
-    S207 = np.asarray(Pb207_204_S)
-
-    # Scalar fast path
-    if S206.ndim == 0:
-        def f(t: float) -> float:
-            denom = np.exp(l238 * T) - np.exp(l238 * t)
-            denom = _safe_scalar_denominator(float(denom))
-            num = np.exp(l235 * T) - np.exp(l235 * t)
-
-            if abs(S206 - a0_val) < _RATIO_DIFF_FLOOR:
-                return _SOLVER_GUARD_VALUE
-
-            R = (S207 - b0_val) / (S206 - a0_val)
-            return R - u_ratio * num / denom
-
-        t_result = _solve_age_scipy(f, bounds=_AGE_SOLVER_BOUNDS)
-        return t_result / 1e6 if t_result is not None else None
-
-    # Array path
-    results = []
-    for s206, s207 in zip(S206.ravel(), S207.ravel()):
-        if np.isnan(s206) or np.isnan(s207):
-            results.append(np.nan)
-            continue
-
-        def f_scalar(t: float) -> float:
-            denom = np.exp(l238 * T) - np.exp(l238 * t)
-            denom = _safe_scalar_denominator(float(denom))
-            num = np.exp(l235 * T) - np.exp(l235 * t)
-
-            if abs(s206 - a0_val) < _RATIO_DIFF_FLOOR:  # avoid division by zero
-                return _SOLVER_GUARD_VALUE
-
-            R = (s207 - b0_val) / (s206 - a0_val)
-            return R - u_ratio * num / denom
-
-        t_res = _solve_age_scipy(f_scalar, bounds=_AGE_SOLVER_BOUNDS)
-        results.append(t_res / 1e6 if t_res is not None else np.nan)
-
-    return np.array(results).reshape(S206.shape)
+    return _solve_stage_ages(
+        Pb206_204_S,
+        Pb207_204_S,
+        anchor_206=params['a0'],
+        anchor_207=params['b0'],
+        evolution_start=initial_age if initial_age is not None else params['T2'],
+        params=params,
+    )
 
 
 def calculate_two_stage_age(
@@ -184,59 +215,18 @@ def calculate_two_stage_age(
         Pb207_204_S: sample 207Pb/204Pb ratio
 
     Returns:
-        np.ndarray or float: model age (Ma)
+        np.ndarray or float: model age (Ma); None (scalar) or NaN (array) when unsolved.
     """
     if params is None:
         params = engine.params
-
-    l238 = params['lambda_238']
-    l235 = params['lambda_235']
-    T = params['Tsec']  # S-K model stage-2 start
-    a1_val = params['a1']
-    b1_val = params['b1']
-    u_ratio = params['U_ratio']
-
-    S206 = np.asarray(Pb206_204_S)
-    S207 = np.asarray(Pb207_204_S)
-
-    # Scalar fast path
-    if S206.ndim == 0:
-        def f(t: float) -> float:
-            denom = np.exp(l238 * T) - np.exp(l238 * t)
-            denom = _safe_scalar_denominator(float(denom))
-            num = np.exp(l235 * T) - np.exp(l235 * t)
-
-            if abs(S206 - a1_val) < _RATIO_DIFF_FLOOR:
-                return _SOLVER_GUARD_VALUE
-
-            R = (S207 - b1_val) / (S206 - a1_val)
-            return R - u_ratio * num / denom
-
-        t_result = _solve_age_scipy(f, bounds=_AGE_SOLVER_BOUNDS)
-        return t_result / 1e6 if t_result is not None else None
-
-    # Array path
-    results = []
-    for s206, s207 in zip(S206.ravel(), S207.ravel()):
-        if np.isnan(s206) or np.isnan(s207):
-            results.append(np.nan)
-            continue
-
-        def f_scalar(t: float) -> float:
-            denom = np.exp(l238 * T) - np.exp(l238 * t)
-            denom = _safe_scalar_denominator(float(denom))
-            num = np.exp(l235 * T) - np.exp(l235 * t)
-
-            if abs(s206 - a1_val) < _RATIO_DIFF_FLOOR:
-                return _SOLVER_GUARD_VALUE
-
-            R = (s207 - b1_val) / (s206 - a1_val)
-            return R - u_ratio * num / denom
-
-        t_res = _solve_age_scipy(f_scalar, bounds=_AGE_SOLVER_BOUNDS)
-        results.append(t_res / 1e6 if t_res is not None else np.nan)
-
-    return np.array(results).reshape(S206.shape)
+    return _solve_stage_ages(
+        Pb206_204_S,
+        Pb207_204_S,
+        anchor_206=params['a1'],
+        anchor_207=params['b1'],
+        evolution_start=params['Tsec'],
+        params=params,
+    )
 
 
 # =============================================================================
