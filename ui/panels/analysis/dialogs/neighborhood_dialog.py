@@ -213,16 +213,34 @@ class NeighborhoodSearchDialog(QDialog):
 
         indices = app_state.active_subset_indices
         if indices and len(indices) > 0:
-            idx_list = np.array(sorted(indices))
-            emb = embedding[idx_list]  # slice embedding to match subset
-            grp = groups[idx_list]
-            self._orig_indices = idx_list
+            # The subset carries dataframe index *labels*, which are not positions: with a
+            # non-default index the old code indexed the embedding by label, which either
+            # raised IndexError or - worse - silently took the wrong rows. Labels are
+            # resolved to positions here and only positions are used from then on.
+            labels = sorted(indices)
+            positions = np.asarray(df.index.get_indexer(labels), dtype=int)
+            found = positions >= 0
+            if not found.all():
+                logger.info(
+                    "Neighborhood search: %d subset index label(s) are not in the frame; skipped",
+                    int((~found).sum()),
+                )
+            positions = positions[found]
+            emb = embedding[positions]  # slice embedding to match subset
+            grp = groups[positions]
+            self._orig_indices = positions
         else:
             emb = embedding
             grp = groups
             self._orig_indices = np.arange(len(groups))
 
         n = min(len(emb), len(grp))
+        if len(emb) != len(grp):
+            logger.warning(
+                "Neighborhood search: embedding has %d row(s) but the group column has %d; "
+                "using the first %d",
+                len(emb), len(grp), n,
+            )
         return emb[:n], grp[:n], group_col
 
     def _do_search(self):
@@ -316,14 +334,14 @@ class NeighborhoodSearchDialog(QDialog):
             file_path=app_state.file_path,
             sheet_name=app_state.sheet_name,
         )
-        state_gateway.bump_data_version()
-
         groups = list(app_state.group_cols)
         if col_name not in groups:
             groups.append(col_name)
         data_cols = list(app_state.data_cols)
         state_gateway.set_group_data_columns(groups, data_cols)
         state_gateway.set_last_group_col(col_name)
+        # One bump for the whole apply: the data changed once, and each bump is a
+        # re-render downstream.
         state_gateway.bump_data_version()
 
         # Trigger plot refresh with new group column
@@ -333,10 +351,13 @@ class NeighborhoodSearchDialog(QDialog):
         except Exception as err:
             logger.warning("_apply_as_group failed: %s", err)
 
-        QMessageBox.information(
-            self, translate("Done"),
-            translate("Neighborhood results added as group column: {col}").format(
-                col=col_name))
+        from ui.widgets import show_inline_message
+
+        show_inline_message(
+            self,
+            translate("Neighborhood results added as group column: {col}").format(col=col_name),
+            "success",
+        )
 
     def _export_data(self):
         """Export the current dataframe with new group column to CSV or Excel."""
