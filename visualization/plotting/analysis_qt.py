@@ -16,6 +16,11 @@ from .rendering.common.state_access import _data_cols
 
 logger = logging.getLogger(__name__)
 
+#: The subsample a diagnostic draws is seeded, like every other random draw in this layer:
+#: unseeded, the same Shepard diagram showed a different cloud on every render, and a figure
+#: in a report could not be reproduced.
+_DIAGNOSTIC_SEED = 42
+
 
 def _create_plot_dialog(
     title: str,
@@ -242,7 +247,9 @@ def show_shepard_diagram(parent_window=None) -> None:
     max_samples = 1000
 
     if n_samples > max_samples:
-        indices = np.random.choice(n_samples, max_samples, replace=False)
+        indices = np.random.default_rng(_DIAGNOSTIC_SEED).choice(
+            n_samples, max_samples, replace=False
+        )
         X_sub = X[indices]
         emb_sub = embedding[indices]
     else:
@@ -262,7 +269,9 @@ def show_shepard_diagram(parent_window=None) -> None:
     ax = fig.add_subplot(111)
 
     if len(d_original) > 5000:
-        plot_indices = np.random.choice(len(d_original), 5000, replace=False)
+        plot_indices = np.random.default_rng(_DIAGNOSTIC_SEED).choice(
+            len(d_original), 5000, replace=False
+        )
         ax.scatter(d_original[plot_indices], d_embedding[plot_indices], alpha=0.1, s=5, c='k')
     else:
         ax.scatter(d_original, d_embedding, alpha=0.2, s=10, c='k')
