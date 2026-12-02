@@ -110,9 +110,11 @@ class MainWindowLegendGroupMixin:
 
         frame = app_state.df_global
         if frame is None or not base or base not in frame.columns:
-            QMessageBox.warning(
-                self, translate("Warning"), translate("Please load data first.")
-            )
+            from ui.widgets import show_inline_message
+
+            show_inline_message(self.window() or self,
+                                translate("Please load data first."),
+                                "warning")
             return False
         if spec:
             # The paths are values of the column the map was written for. Loading a different sheet keeps the

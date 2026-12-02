@@ -18,6 +18,7 @@ ALLOWED_DIRECT_FIELDS = {
     "legend_update_callback",
     "embedding_progress_callback",
     "group_reveal_callback",
+    "notify_callback",
     "group_marker_map",
     "annotation",
     "embedding_worker",

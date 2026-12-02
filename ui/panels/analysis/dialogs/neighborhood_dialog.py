@@ -236,17 +236,17 @@ class NeighborhoodSearchDialog(QDialog):
 
         emb, grp, group_col = self._get_embedding_and_groups()
         if emb is None:
-            QMessageBox.warning(
-                self, translate("Warning"),
-                translate("No embedding or group data available."))
+            from ui.widgets import show_inline_message
+
+            show_inline_message(self, translate("No embedding or group data available."))
             return
 
         from plugins.registry import plugin_manager
         plugin = plugin_manager.get("neighborhood_plugin")
         if plugin is None:
-            QMessageBox.warning(
-                self, translate("Warning"),
-                translate("Neighborhood search plugin not loaded."))
+            from ui.widgets import show_inline_message
+
+            show_inline_message(self, translate("Neighborhood search plugin not loaded."))
             return
 
         self._result = plugin.search(

@@ -108,6 +108,16 @@ class MainWindowSetupMixin:
 
         # 主布局
         self.main_layout = QVBoxLayout(self.central_widget)
+        # Inline, non-blocking notices: the window owns one bar (the KDE KMessageWidget
+        # pattern) and the rest of the application reaches it through the notify callback,
+        # so code below the ui layer can show a notice without importing ui.
+        from ui.widgets import install_message_bar, show_inline_message
+
+        self._message_bar = install_message_bar(self.central_widget)
+        state_gateway.set_notify_callback(
+            lambda text, severity="warning", timeout_ms=6000:
+                show_inline_message(self.central_widget, text, severity, timeout_ms)
+        )
         self.main_layout.setContentsMargins(0, 0, 0, 0)
         self.main_layout.setSpacing(0)
 

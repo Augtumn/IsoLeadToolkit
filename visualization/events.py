@@ -262,24 +262,26 @@ def _on_embedding_task_failed(task_token: int, error_message: str) -> None:
         _retired_workers.append(failed_worker)
     logger.warning('Embedding task failed: %s', error_message)
 
-    # Notify user with a visible error dialog so silent failures don't
-    # leave the user wondering why the plot didn't refresh.
+    # Notify without stealing focus the way a modal does: the window's inline message bar
+    # carries the failure, and a headless session with no callback wired still logs it.
     try:
-        from PyQt5.QtWidgets import QApplication, QMessageBox
         from core import translate as _t
 
-        parent = QApplication.activeWindow()
-        algorithm = app_state.render_mode
-        QMessageBox.warning(
-            parent,
-            _t("Embedding Error"),
-            _t("Failed to compute {algorithm} embedding: {error}").format(
-                algorithm=algorithm,
-                error=error_message,
-            ),
+        message = _t("Failed to compute {algorithm} embedding: {error}").format(
+            algorithm=app_state.render_mode,
+            error=error_message,
         )
     except Exception as notify_err:
-        logger.warning('Failed to show embedding error dialog: %s', notify_err)
+        logger.warning('Failed to translate the embedding error: %s', notify_err)
+        message = f"Failed to compute embedding: {error_message}"
+    callback = getattr(app_state, 'notify_callback', None)
+    if callable(callback):
+        try:
+            callback(message, "error")
+        except Exception as notify_err:
+            logger.warning('Inline notify failed: %s', notify_err)
+    else:
+        logger.warning('Embedding task failed: %s', error_message)
 
 
 def _on_embedding_task_cancelled(task_token: int) -> None:

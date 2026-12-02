@@ -429,6 +429,10 @@ class AppStateGateway:
     def set_legend_update_callback(self, callback: Any) -> None:
         self._state.legend_update_callback = callback
 
+    def set_notify_callback(self, callback: Any) -> None:
+        """Publish the window's inline-notice bar to code below the ui layer."""
+        self._state.notify_callback = callback
+
     def set_group_reveal_callback(self, callback: Any) -> None:
         """Register the handler that reveals a group in the legend panel."""
         self._state.group_reveal_callback = callback

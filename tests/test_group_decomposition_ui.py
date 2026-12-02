@@ -23,6 +23,10 @@ class _Window(MainWindowLegendGroupMixin):
         self.reloaded = 0
         self.refreshed: list = []
 
+    def window(self):
+        """Complete the host duck type: the mixin reports through its window."""
+        return self
+
     def _reload_legend_panel(self) -> None:
         self.reloaded += 1
 
@@ -323,10 +327,10 @@ def test_a_parent_group_shows_and_hides_all_its_children(qapp, restore_state, mo
 
 def test_decomposing_writes_labels_children_and_state(qapp, restore_state, monkeypatch) -> None:
     _install()
-    warned: list[str] = []
+    notices: list[str] = []
     monkeypatch.setattr(
-        "ui.main_window_parts.legend_groups.QMessageBox.warning",
-        staticmethod(lambda *args, **kwargs: warned.append(str(args[2]))),
+        "ui.widgets.show_inline_message",
+        lambda host, text, severity="warning", timeout_ms=6000: notices.append(text),
     )
     window = _Window()
 
@@ -351,7 +355,7 @@ def test_decomposing_writes_labels_children_and_state(qapp, restore_state, monke
     }
     assert app_state.visible_groups is None
     assert window.reloaded == 1 and window.refreshed
-    assert warned == []
+    assert notices == []
 
 
 def test_collapsing_restores_the_original_grouping(qapp, restore_state, monkeypatch) -> None:
@@ -394,16 +398,16 @@ def test_a_column_cannot_split_its_own_grouping(qapp, restore_state, monkeypatch
 
 def test_decomposing_without_a_dataframe_is_refused(qapp, restore_state, monkeypatch) -> None:
     _install()
-    warned: list[str] = []
+    notices: list[str] = []
     monkeypatch.setattr(
-        "ui.main_window_parts.legend_groups.QMessageBox.warning",
-        staticmethod(lambda *args, **kwargs: warned.append(str(args[2]))),
+        "ui.widgets.show_inline_message",
+        lambda host, text, severity="warning", timeout_ms=6000: notices.append(text),
     )
     state_gateway.set_dataframe_and_source(None, file_path=None, sheet_name=None)
     window = _Window()
 
     assert window.decompose_group_by("Tarim", "Phase") is False
-    assert warned
+    assert notices, "the refusal is reported, not silent"
 
 
 def test_every_column_is_offered_and_used_ones_are_disabled(qapp, restore_state) -> None:
