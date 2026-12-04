@@ -109,15 +109,20 @@ class ExportPreviewDialogMixin:
                 title_size_for_export,
                 tick_size_for_export,
                 legend_spec=state_legend,
-                layout=str(state.get('layout', 'single')),
-                panels=tuple(state.get('panels', ())),
+                # The first preview is always the single panel of the current mode: the layout
+                # controls belong to the dialog that is about to be built, and this render
+                # happens before it exists.
+                layout="single",
+                panels=(),
             )
             preview_width_px = int(round(float(profile['figsize'][0]) * float(profile['dpi'])))
             preview_height_px = int(round(float(profile['figsize'][1]) * float(profile['dpi'])))
 
             dialog = QDialog(self)
             dialog.setWindowTitle(translate("Export Preview"))
-            dialog.resize(min(1400, preview_width_px + 120), min(1000, preview_height_px + 350))
+            dialog.resize(
+                min(1600, preview_width_px + 560), min(1000, preview_height_px + 220)
+            )
 
             main_layout = QVBoxLayout(dialog)
 
