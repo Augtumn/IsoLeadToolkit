@@ -14,7 +14,7 @@ from matplotlib.figure import Figure
 from matplotlib.backends.backend_agg import FigureCanvasAgg as FigureCanvas
 
 from core import app_state, state_gateway
-from visualization.plotting.panel_export import render_double_panel
+from ui.panels.export.double_panel import render_double_panel
 from visualization.plotting.rendering.export_scope import for_export
 
 

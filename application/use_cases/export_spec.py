@@ -94,3 +94,43 @@ def spec_from_params(params: dict[str, Any], legend: LegendSpec | None = None) -
         white_background=bool(params.get("white_background", True)),
         legend=legend or LegendSpec(),
     )
+
+
+#: The quantity each mode puts on its x axis, for deciding whether two panels share a scale.
+#: Kept beside the spec because the export is the only thing that needs to compare two modes.
+_X_AXIS_BY_MODE: dict[str, str] = {
+    "PB_EVOL_76": "206Pb/204Pb",
+    "PB_EVOL_86": "206Pb/204Pb",
+    "PLUMBOTECTONICS_76": "206Pb/204Pb",
+    "PLUMBOTECTONICS_86": "206Pb/204Pb",
+    "PB_MU_AGE": "Age (Ma)",
+    "PB_KAPPA_AGE": "Age (Ma)",
+    "V1V2": "V1",
+}
+
+
+def axis_identity(mode: str, *, data_columns: tuple[str, ...] = ()) -> str | None:
+    """The quantity *mode* plots on its x axis, or None when it has none.
+
+    Two panels may share an x scale only when they plot the same quantity there - sharing a
+    ratio axis with an embedding axis lines up nothing. Ternary has no x axis at all, and the
+    embedding modes each live in their own space, so a pair of those never shares.
+    """
+    key = str(mode or "").strip()
+    if key in _X_AXIS_BY_MODE:
+        return _X_AXIS_BY_MODE[key]
+    if key in ("2D", "3D"):
+        return str(data_columns[0]) if data_columns else None
+    if key in ("PCA", "RobustPCA"):
+        return "PC"
+    if key == "Ternary":
+        return None
+    return f"{key} Dimension 1"
+
+
+def panels_share_x(mode_a: str, mode_b: str, *, columns_a: tuple[str, ...] = (),
+                    columns_b: tuple[str, ...] = ()) -> bool:
+    """Whether the two panels plot the same quantity on x, and so can share its scale."""
+    first = axis_identity(mode_a, data_columns=columns_a)
+    second = axis_identity(mode_b, data_columns=columns_b)
+    return first is not None and first == second
