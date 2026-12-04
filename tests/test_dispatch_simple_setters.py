@@ -34,7 +34,7 @@ def test_every_setter_is_callable_and_names_its_field() -> None:
 
 def test_the_table_is_what_keeps_the_chain_short() -> None:
     """A count, pinned: without the table this file grows again by a branch per action."""
-    assert len(_SIMPLE_SETTERS) == 140
+    assert len(_SIMPLE_SETTERS) == 138
 
 
 def test_a_simple_setter_still_reaches_the_snapshot() -> None:
@@ -92,4 +92,4 @@ def test_the_shared_normalizers_are_the_registry_ones() -> None:
         if (isinstance(expression, ast.Call) and isinstance(expression.func, ast.Name)
                 and getattr(registry[field].normalize, "__name__", None) == expression.func.id):
             shared += 1
-    assert shared == 69, shared
+    assert shared == 68, shared

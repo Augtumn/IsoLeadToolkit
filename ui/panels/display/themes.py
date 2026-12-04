@@ -7,7 +7,7 @@ from PyQt5.QtWidgets import QMessageBox, QWidget
 
 from core import CONFIG, app_state, atomic_write_json, load_themes, state_gateway, translate
 from visualization.plotting.style import configure_constrained_layout
-from core.legend_state import DEFAULT_LEGEND_FRAME_ALPHA, wants_docked_legend
+from core.legend_state import DEFAULT_LEGEND_FRAME_ALPHA
 
 #: Methods this class expects from the classes it is composed with
 #: (explicit interface, UI review item I).
@@ -128,7 +128,6 @@ class DisplayThemeMixin:
             'title_color': self._get_color_control_value(self.title_color_edit, '#111827'),
             'title_weight': self.title_weight_combo.currentText() if self.title_weight_combo else 'bold',
             'title_pad': self.title_pad_spin.value() if self.title_pad_spin else 20.0,
-            'legend_location': app_state.legend_location,
             'legend_position': app_state.legend_position,
             'legend_frame_on': bool(self.legend_frame_on_check.isChecked()) if self.legend_frame_on_check is not None else bool(app_state.legend_frame_on),
             'legend_frame_alpha': self.legend_frame_alpha_spin.value() if self.legend_frame_alpha_spin is not None else float(app_state.legend_frame_alpha),
@@ -354,13 +353,7 @@ class DisplayThemeMixin:
             if self.adjust_time_lim_spin:
                 self.adjust_time_lim_spin.setValue(float(data.get('adjust_text_time_lim', app_state.adjust_text_time_lim)))
 
-            legend_outside = data.get('legend_location', None)
             legend_inside = data.get('legend_position', None)
-
-            if not wants_docked_legend(legend_outside):
-                legend_outside = None
-
-            state_gateway.set_legend_location(legend_outside)
             state_gateway.set_legend_position(legend_inside)
         except Exception as exc:
             logger.warning("Failed to apply theme '%s': %s", name, exc)

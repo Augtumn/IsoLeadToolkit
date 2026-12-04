@@ -511,7 +511,6 @@
   "Group Visibility": "Group Visibility",
   "Hide All": "Hide All",
   "Legend Columns": "Legend Columns",
-  "Legend Position": "Legend Position",
   "Loadings": "Loadings",
   "Mixture '{name}' set with {count} samples.": "Mixture '{name}' set with {count} samples.",
   "Mixtures: {count}": "Mixtures: {count}",
@@ -801,8 +800,6 @@
   "Parent": "Parent",
   "In parent group {parent}": "In parent group {parent}",
   "Shape follows parent group ({marker})": "Shape follows parent group ({marker})",
-  "Legend Settings…": "Legend Settings…",
-  "Open the full legend settings dialog": "Open the full legend settings dialog",
   "Parent shape (shared by subgroups)": "Parent shape (shared by subgroups)",
   "Auto (by order)": "Auto (by order)",
   "New Child Parent Group…": "New Child Parent Group…",
@@ -1033,10 +1030,6 @@
   "Line label background colour": "Line label background colour",
   "Line label background opacity": "Line label background opacity",
   "Line label position": "Line label position",
-  "Outside left": "Outside left",
-  "Outside right": "Outside right",
-  "Place the legend outside the plot area, on the left.": "Place the legend outside the plot area, on the left.",
-  "Place the legend outside the plot area, on the right.": "Place the legend outside the plot area, on the right.",
   "Place the legend inside the plot area: {position}.": "Place the legend inside the plot area: {position}.",
   "Unavailable": "Unavailable",
   "The session was imported but could not be saved. The reason is in the log.": "The session was imported but could not be saved. The reason is in the log.",
@@ -1047,7 +1040,8 @@
   "Nothing to redo.": "Nothing to redo.",
   "Legend in the figure": "Legend in the figure",
   "Not drawn": "Not drawn",
-  "The legend inside the plot is set in the export preview, where you can see it.": "The legend inside the plot is set in the export preview, where you can see it.",
   "Group Style": "Group Style",
-  "{width} x {height} px  ·  shown at {percent}%": "{width} x {height} px  ·  shown at {percent}%"
+  "{width} x {height} px  ·  shown at {percent}%": "{width} x {height} px  ·  shown at {percent}%",
+  "Point Settings…": "Point Settings…",
+  "Open the point and group appearance settings": "Open the point and group appearance settings"
 }

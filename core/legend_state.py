@@ -16,16 +16,6 @@ OUTSIDE_LEGEND_LOCATIONS = frozenset({"outside_left", "outside_right"})
 DEFAULT_INLINE_LEGEND_POSITION = "upper left"
 
 
-def is_outside_legend_location(location: Any) -> bool:
-    """True for a docked legend side (``outside_left`` / ``outside_right``)."""
-    return str(location or "").strip().lower() in OUTSIDE_LEGEND_LOCATIONS
-
-
-def wants_docked_legend(location: Any) -> bool:
-    """Whether the legend panel is shown docked beside the plot."""
-    return is_outside_legend_location(location)
-
-
 def inline_legend_location(position: Any) -> str | None:
     """The in-plot legend location, or None when no inline legend is wanted.
 
@@ -60,8 +50,6 @@ class LegendState:
         self.legend_nudge_step = 0.02
 
         # Outside legend panel
-        self.legend_location = 'outside_left'  # 'outside_left' | 'outside_right'
-        self.legend_display_mode = 'inline'  # 'inline' | 'window'
 
         # Legend frame styling
         self.legend_frame_on = True

@@ -6,7 +6,6 @@ from typing import Any, Sequence
 
 from core import app_state
 from core.legend_state import wants_inline_legend
-from core.legend_state import wants_docked_legend
 
 logger = logging.getLogger(__name__)
 
@@ -69,8 +68,7 @@ def _legend_columns_for_layout(
     """Compute legend columns for auto layouts."""
     if not labels:
         return 1
-    if wants_docked_legend(location_key):
-        return 1
+    # The caller decides the column count (the export spec carries it); nothing here forces one.
     return None
 
 

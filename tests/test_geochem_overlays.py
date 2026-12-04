@@ -380,8 +380,10 @@ def test_legend_state_defaults_are_stable() -> None:
     assert legend.legend_position is None
     assert legend.legend_columns == 0
     assert legend.legend_offset == (0.0, 0.0)
-    assert legend.legend_location == "outside_left"
-    assert legend.legend_display_mode == "inline"
+    # The docked side and the display mode are gone: the screen shows the panel, and a figure
+    # carries a legend only when an export asks for one.
+    assert not hasattr(legend, "legend_location")
+    assert not hasattr(legend, "legend_display_mode")
     assert legend.legend_frame_alpha == DEFAULT_LEGEND_FRAME_ALPHA
     assert legend.legend_to_scatter == {}
     assert legend.legend_update_callback is None

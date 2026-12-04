@@ -34,7 +34,6 @@ from .legend_interaction import MainWindowLegendInteractionMixin
 from .legend_overlay import MainWindowLegendOverlayMixin
 from .legend_styles import MainWindowLegendStyleMixin
 from visualization.plotting.grouping import all_parents, parent_children
-from core.legend_state import wants_docked_legend
 
 #: Entries without a recorded position sort last, after every ordered one.
 _LEGEND_SORT_FALLBACK = 10_000
@@ -209,9 +208,6 @@ class MainWindowLegendActionsMixin(
             # full re-render.
             self._legend_panel_payload = (title, handles, labels)
             self._apply_legend_panel_layout()
-            location_key = app_state.legend_location
-            if not wants_docked_legend(location_key):
-                return
 
             if self._legend_title_label is not None:
                 self._legend_title_label.setText(str(title))

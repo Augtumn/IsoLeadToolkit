@@ -654,7 +654,8 @@ def test_legend_layout_config_treats_near_zero_offset_as_zero() -> None:
 
 def test_legend_columns_for_layout_rules() -> None:
     assert _legend_columns_for_layout([], ax=None, location_key=None) == 1
-    assert _legend_columns_for_layout(["a", "b"], ax=None, location_key="outside_right") == 1
+    # A location no longer implies a column count: the export spec carries it.
+    assert _legend_columns_for_layout(["a", "b"], ax=None, location_key="outside_right") is None
     assert _legend_columns_for_layout(["a", "b"], ax=None, location_key="upper right") is None
 
 

@@ -305,13 +305,6 @@ SIMPLE_FIELDS: tuple[StateField, ...] = (
         holder='legend',
     ),
     StateField(
-        "legend_display_mode",
-        'inline',
-        normalize=str,
-        copy=str,
-        holder='legend',
-    ),
-    StateField(
         "legend_frame_alpha",
         0.95,
         normalize=partial(coercers._normalize_unit_interval, default=0.95),
@@ -940,13 +933,6 @@ SIMPLE_FIELDS: tuple[StateField, ...] = (
         normalize=list,
         copy=list,
         holder=None,
-    ),
-    StateField(
-        "legend_location",
-        'outside_left',
-        normalize=_identity,
-        copy=_identity,
-        holder='legend',
     ),
     StateField(
         "legend_offset",

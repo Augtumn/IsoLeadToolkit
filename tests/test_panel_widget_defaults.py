@@ -199,7 +199,6 @@ EXPECTED_LEGEND = (
     'auto_palette_combo',
     'auto_shape_set_combo',
     'auto_style_btn',
-    'legend_outside_buttons',
 )
 
 DECLARATIONS = {"analysis": (ANALYSIS, EXPECTED_ANALYSIS), "base": (BASE, EXPECTED_BASE), "data": (DATA, EXPECTED_DATA), "display": (DISPLAY, EXPECTED_DISPLAY), "export": (EXPORT, EXPECTED_EXPORT), "geochem_overlays": (GEOCHEM_OVERLAYS, EXPECTED_GEOCHEM_OVERLAYS), "geochem_panel": (GEOCHEM_PANEL, EXPECTED_GEOCHEM_PANEL), "legend": (LEGEND, EXPECTED_LEGEND)}

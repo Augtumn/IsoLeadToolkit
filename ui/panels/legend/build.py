@@ -27,14 +27,12 @@ from ui.panels.panel_style import (
     legend_applies_to_all_panels,
     set_legend_applies_to_all_panels,
 )
-from core.legend_state import wants_docked_legend
 from core.legend_state import wants_inline_legend
 
 #: Methods this class expects from the classes it is composed with
 #: (explicit interface, UI review item I).
 REQUIRES_LegendBuildMixin = (
     "_ensure_marker_shape_map",
-    "_on_legend_outside_position_change",
     "_populate_base_shape_combo",
     "_populate_palette_combo",
     "_restore_toolbox_state",
@@ -44,7 +42,6 @@ REQUIRES_LegendBuildMixin = (
 #: Every widget this panel builds, with its fallback. One table instead of one assignment per line:
 #: the set is visible in one place and a reset cannot forget a member.
 _WIDGET_DEFAULTS: dict[str, object] = {
-    'legend_outside_buttons': dict,
     'auto_palette_combo': None,
     'auto_shape_set_combo': None,
     'auto_base_shape_combo': None,
@@ -74,76 +71,6 @@ class LegendBuildMixin:
 
         section_toolbox = QToolBox()
         section_toolbox.setObjectName('legend_section_toolbox')
-
-        position_group = QGroupBox(translate("Legend Position"))
-        position_group.setProperty('translate_key', 'Legend Position')
-        position_layout = QVBoxLayout()
-
-        position_grid = QGridLayout()
-        position_grid.setHorizontalSpacing(6)
-        position_grid.setVerticalSpacing(6)
-
-        outer_grid = QGridLayout()
-        outer_grid.setHorizontalSpacing(6)
-        outer_grid.setVerticalSpacing(6)
-
-        self.legend_outside_buttons = {}
-
-        # The in-plot legend belongs to the exported figure: on screen the panel below IS the
-        # legend, so its position is chosen in the export preview, where the result is visible.
-        inside_hint = QLabel(
-            translate("The legend inside the plot is set in the export preview, where you can see it.")
-        )
-        inside_hint.setWordWrap(True)
-        inside_hint.setProperty('translate_key', 'The legend inside the plot is set in the export preview, where you can see it.')
-        position_grid.addWidget(inside_hint, 0, 0, 1, 3)
-
-        for key, text, tooltip_key, row, col, align in [
-            (
-                'outside_left', translate("Outside left"),
-                "Place the legend outside the plot area, on the left.", 1, 0, Qt.AlignHCenter,
-            ),
-            (
-                'outside_right', translate("Outside right"),
-                "Place the legend outside the plot area, on the right.", 1, 2, Qt.AlignHCenter,
-            ),
-        ]:
-            btn = QToolButton()
-            btn.setText(text)
-            btn.setToolTip(translate(tooltip_key))
-            btn.setCheckable(True)
-            btn.setFixedSize(56, 32)
-            btn.clicked.connect(lambda checked=False, loc=key: self._on_legend_outside_position_change(loc))
-            self.legend_outside_buttons[key] = btn
-
-        outer_grid.addWidget(self.legend_outside_buttons['outside_left'], 1, 0, Qt.AlignHCenter)
-        outer_grid.addLayout(position_grid, 1, 1)
-        outer_grid.addWidget(self.legend_outside_buttons['outside_right'], 1, 2, Qt.AlignHCenter)
-
-        position_layout.addLayout(outer_grid)
-
-        inside_location = app_state.legend_position
-        outside_location = app_state.legend_location
-
-        if outside_location and not wants_docked_legend(outside_location):
-            outside_location = None
-
-        # The in-plot position is not this panel's to validate any more: the export preview
-        # owns it, and clearing it here would erase the position chosen for a figure every
-        # time the legend panel was rebuilt.
-        if outside_location not in self.legend_outside_buttons:
-            outside_location = None
-
-        # Only write normalized position state when it actually differs:
-        # dispatching during panel construction would otherwise fire an
-        # unnecessary observer/sync cycle on every build.
-        if app_state.legend_location != outside_location:
-            state_gateway.set_legend_location(outside_location)
-
-        self._set_legend_outside_position_button(outside_location)
-
-        position_group.setLayout(position_layout)
-        BasePanel.add_group_page(section_toolbox, position_group, 'Legend Position')
 
         style_group = QGroupBox(translate("Group Style"))
         style_group.setProperty('translate_key', 'Group Style')
@@ -227,28 +154,3 @@ class LegendBuildMixin:
         self._is_initialized = True
         return widget
 
-    def _set_legend_inside_position_button(self, location):
-        buttons = (self.legend_inside_buttons or {})
-        if not buttons:
-            return
-        target = buttons.get(location)
-        for value, btn in buttons.items():
-            btn.blockSignals(True)
-            btn.setChecked(btn is target)
-            btn.blockSignals(False)
-
-    def _set_legend_outside_position_button(self, location):
-        buttons = (self.legend_outside_buttons or {})
-        if not buttons:
-            return
-        target = buttons.get(location)
-        for value, btn in buttons.items():
-            btn.blockSignals(True)
-            btn.setChecked(btn is target)
-            btn.blockSignals(False)
-
-    def _set_legend_position_button(self, location):
-        if location and not wants_inline_legend(location):
-            self._set_legend_outside_position_button(location)
-        else:
-            self._set_legend_inside_position_button(location)

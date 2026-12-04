@@ -511,7 +511,6 @@
   "Group Visibility": "分组可见性",
   "Hide All": "全部隐藏",
   "Legend Columns": "图例列数",
-  "Legend Position": "图例位置",
   "Loadings": "载荷",
   "Mixture '{name}' set with {count} samples.": "混合“{name}”已设置，包含 {count} 个样本。",
   "Mixtures: {count}": "混合：{count}",
@@ -801,8 +800,6 @@
   "Parent": "父组",
   "In parent group {parent}": "位于父组 {parent}",
   "Shape follows parent group ({marker})": "形状随父组 ({marker})",
-  "Legend Settings…": "图例设定…",
-  "Open the full legend settings dialog": "打开完整图例设定对话框",
   "Parent shape (shared by subgroups)": "父组形状（所有子组共用）",
   "Auto (by order)": "自动（按顺序）",
   "New Child Parent Group…": "新建子父组…",
@@ -1033,10 +1030,6 @@
   "Line label background colour": "线条标签背景颜色",
   "Line label background opacity": "线条标签背景透明度",
   "Line label position": "线条标签位置",
-  "Outside left": "图外左侧",
-  "Outside right": "图外右侧",
-  "Place the legend outside the plot area, on the left.": "把图例放在绘图区外的左侧。",
-  "Place the legend outside the plot area, on the right.": "把图例放在绘图区外的右侧。",
   "Place the legend inside the plot area: {position}.": "把图例放在绘图区内：{position}。",
   "Unavailable": "不可用",
   "The session was imported but could not be saved. The reason is in the log.": "会话已导入，但保存失败。原因见日志。",
@@ -1047,7 +1040,8 @@
   "Nothing to redo.": "没有可重做的操作",
   "Legend in the figure": "图内图例",
   "Not drawn": "不绘制",
-  "The legend inside the plot is set in the export preview, where you can see it.": "图内图例在导出预览中设置，那里可以看到效果。",
   "Group Style": "分组样式",
-  "{width} x {height} px  ·  shown at {percent}%": "{width} × {height} px  ·  显示 {percent}%"
+  "{width} x {height} px  ·  shown at {percent}%": "{width} × {height} px  ·  显示 {percent}%",
+  "Point Settings…": "点设定…",
+  "Open the point and group appearance settings": "打开点与分组的外观设置"
 }

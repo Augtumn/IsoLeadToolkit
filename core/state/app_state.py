@@ -735,30 +735,6 @@ class AppState:
         )
 
     @property
-    def legend_location(self) -> str:
-        return self.legend.legend_location
-
-    @legend_location.setter
-    def legend_location(self, value: str) -> None:
-        dispatch_or_apply(
-            self,
-            {'type': 'SET_LEGEND_LOCATION', 'location': value},
-            lambda: setattr(self.legend, 'legend_location', value),
-        )
-
-    @property
-    def legend_display_mode(self) -> str:
-        return self.legend.legend_display_mode
-
-    @legend_display_mode.setter
-    def legend_display_mode(self, value: str) -> None:
-        dispatch_or_apply(
-            self,
-            {'type': 'SET_LEGEND_DISPLAY_MODE', 'mode': str(value)},
-            lambda: setattr(self.legend, 'legend_display_mode', value),
-        )
-
-    @property
     def legend_frame_on(self) -> bool:
         return self.legend.legend_frame_on
 

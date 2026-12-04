@@ -172,8 +172,6 @@ _SIMPLE_SETTERS: dict[str, tuple[str, Callable[[dict[str, Any]], object]]] = {
     'SET_LANGUAGE_CODE': ('language', lambda action: str(action.get('code'))),
     'SET_COLOR_SCHEME': ('color_scheme', lambda action: str(action.get('color_scheme'))),
     'SET_LEGEND_POSITION': ('legend_position', lambda action: action.get('position')),
-    'SET_LEGEND_LOCATION': ('legend_location', lambda action: action.get('location')),
-    'SET_LEGEND_DISPLAY_MODE': ('legend_display_mode', lambda action: str(action.get('mode', 'inline'))),
     'SET_LEGEND_COLUMNS': ('legend_columns', lambda action: int(action.get('columns', 0))),
     'SET_LEGEND_NUDGE_STEP': ('legend_nudge_step', lambda action: float(action.get('step', 0.02))),
     'SET_LINE_STYLES': ('line_styles', lambda action: dict(action.get('line_styles') or {})),

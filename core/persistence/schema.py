@@ -68,7 +68,7 @@ UI_STATE_FIELDS: frozenset[str] = frozenset({
     "model_age_line_width", "isochron_line_width", "selected_isochron_line_width",
     "line_styles",
     # legend display
-    "legend_columns", "legend_display_mode", "legend_position", "legend_location",
+    "legend_columns", "legend_position",
     "legend_nudge_step", "legend_offset", "color_scheme",
     "current_palette", "group_marker_map", "legend_item_order",
     "visible_groups",

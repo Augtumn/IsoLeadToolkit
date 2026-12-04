@@ -12,8 +12,6 @@ REQUIRES_LegendActionsMixin = (
     "_on_change",
     "_prompt_custom_palette",
     "_prompt_custom_shape_set",
-    "_set_legend_inside_position_button",
-    "_set_legend_outside_position_button",
 )
 
 logger = logging.getLogger(__name__)
@@ -73,27 +71,11 @@ class LegendActionsMixin:
         current = app_state.legend_position
         if current == position:
             state_gateway.set_legend_position(None)
-            self._set_legend_inside_position_button(None)
             record_panel_legend(legend_position=None)
         else:
             state_gateway.set_legend_position(position)
-            self._set_legend_inside_position_button(position)
             record_panel_legend(legend_position=position)
-        # The inline position and the docked (outside) location coexist: the plot
-        # shows the inline legend while the panel keeps the full list.
-        self._on_change()
-
-    def _on_legend_outside_position_change(self, position):
-        current = app_state.legend_location
-        if current == position:
-            state_gateway.set_legend_location(None)
-            self._set_legend_outside_position_button(None)
-            record_panel_legend(legend_location=None)
-        else:
-            state_gateway.set_legend_location(position)
-            self._set_legend_outside_position_button(position)
-            record_panel_legend(legend_location=position)
-        # Coexists with the inline position (see _on_legend_inside_position_change).
+        # The panel keeps the group list; the in-plot position is set in the export preview.
         self._on_change()
 
     def _on_legend_columns_change(self, columns):
@@ -107,10 +89,6 @@ class LegendActionsMixin:
         panel's placement after the focus moves.
         """
         legend = (panel or {}).get("legend") or {}
-        inside = legend.get("legend_position", app_state.legend_position)
-        outside = legend.get("legend_location", app_state.legend_location)
-        self._set_legend_inside_position_button(inside)
-        self._set_legend_outside_position_button(outside)
 
         if panel is not None:
             record_panel_legend(legend_offset=new_offset)

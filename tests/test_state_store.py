@@ -169,8 +169,7 @@ def _snapshot_state() -> dict[str, Any]:
         "language": str(getattr(app_state, "language", "zh")),
         "color_scheme": str(getattr(app_state, "color_scheme", "vibrant")),
         "legend_position": getattr(app_state, "legend_position", None),
-        "legend_location": getattr(app_state, "legend_location", "outside_left"),
-        "legend_display_mode": str(getattr(app_state, "legend_display_mode", "inline")),
+        "legend_frame_on": bool(getattr(app_state, "legend_frame_on", True)),
         "legend_columns": int(getattr(app_state, "legend_columns", 0)),
         "legend_nudge_step": float(getattr(app_state, "legend_nudge_step", 0.02)),
         "legend_offset": tuple(getattr(app_state, "legend_offset", (0.0, 0.0)) or (0.0, 0.0)),
@@ -389,8 +388,7 @@ def _restore_state(snapshot: dict[str, Any]) -> None:
     state_gateway.set_language_code(str(snapshot["language"]))
     state_gateway.set_color_scheme(str(snapshot["color_scheme"]))
     state_gateway.set_legend_position(snapshot["legend_position"])
-    state_gateway.set_legend_location(snapshot["legend_location"])
-    state_gateway.set_legend_display_mode(snapshot["legend_display_mode"])
+    state_gateway.set_legend_frame_on(bool(snapshot["legend_frame_on"]))
     state_gateway.set_legend_columns(int(snapshot["legend_columns"]))
     state_gateway.set_legend_nudge_step(float(snapshot["legend_nudge_step"]))
     state_gateway.set_legend_offset(snapshot["legend_offset"])
@@ -791,8 +789,7 @@ def test_app_state_legend_property_setters_dispatch_to_state_store() -> None:
         setattr(app_state, "legend_columns", 2)
         setattr(app_state, "legend_offset", (0.1, -0.05))
         setattr(app_state, "legend_nudge_step", 0.03)
-        setattr(app_state, "legend_location", "outside_right")
-        setattr(app_state, "legend_display_mode", "window")
+        setattr(app_state, "legend_frame_on", False)
         setattr(app_state, "legend_frame_on", False)
         setattr(app_state, "legend_frame_alpha", 0.66)
         setattr(app_state, "legend_frame_facecolor", "#f8fafc")
@@ -806,8 +803,7 @@ def test_app_state_legend_property_setters_dispatch_to_state_store() -> None:
         assert store_snapshot["legend_columns"] == 2
         assert store_snapshot["legend_offset"] == (0.1, -0.05)
         assert store_snapshot["legend_nudge_step"] == 0.03
-        assert store_snapshot["legend_location"] == "outside_right"
-        assert store_snapshot["legend_display_mode"] == "window"
+        assert store_snapshot["legend_frame_on"] is False
         assert store_snapshot["legend_frame_on"] is False
         assert store_snapshot["legend_frame_alpha"] == 0.66
         assert store_snapshot["legend_frame_facecolor"] == "#f8fafc"
@@ -1119,7 +1115,7 @@ def test_state_store_session_preference_domains() -> None:
         state_gateway.set_language_code("en")
         state_gateway.set_color_scheme("vibrant")
         state_gateway.set_legend_position("upper right")
-        state_gateway.set_legend_location("outside_right")
+        state_gateway.set_legend_frame_on(False)
         state_gateway.set_legend_columns(3)
         state_gateway.set_legend_nudge_step(0.125)
         state_gateway.set_legend_offset((0.2, -0.1))
@@ -1205,7 +1201,7 @@ def test_state_store_session_preference_domains() -> None:
         assert app_state.language == "en"
         assert app_state.color_scheme == "vibrant"
         assert app_state.legend_position == "upper right"
-        assert app_state.legend_location == "outside_right"
+        assert app_state.legend_frame_on is False
         assert app_state.legend_columns == 3
         assert app_state.legend_nudge_step == 0.125
         assert app_state.legend_offset == (0.2, -0.1)
@@ -1275,7 +1271,7 @@ def test_state_store_session_preference_domains() -> None:
         assert store_snapshot["language"] == "en"
         assert store_snapshot["color_scheme"] == "vibrant"
         assert store_snapshot["legend_position"] == "upper right"
-        assert store_snapshot["legend_location"] == "outside_right"
+        assert store_snapshot["legend_frame_on"] is False
         assert store_snapshot["legend_columns"] == 3
         assert store_snapshot["legend_nudge_step"] == 0.125
         assert store_snapshot["legend_offset"] == (0.2, -0.1)

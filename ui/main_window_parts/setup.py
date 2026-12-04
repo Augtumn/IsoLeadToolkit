@@ -22,7 +22,6 @@ from PyQt5.QtWidgets import (
 )
 
 from core import app_state, available_languages, set_language, state_gateway, translate
-from core.legend_state import wants_docked_legend
 
 #: Methods this class expects from the classes it is composed with
 #: (explicit interface, UI review item I).
@@ -148,8 +147,12 @@ class MainWindowSetupMixin:
         settings_layout = QHBoxLayout(settings_row)
         settings_layout.setContentsMargins(0, 0, 0, 0)
         settings_layout.setSpacing(4)
-        self.legend_settings_btn = QPushButton(translate("Legend Settings…"))
-        self.legend_settings_btn.setToolTip(translate("Open the full legend settings dialog"))
+        # The panel no longer configures a legend: it is the group list and the look of the
+        # points, and the legend of a figure is set in the export preview.
+        self.legend_settings_btn = QPushButton(translate("Point Settings…"))
+        self.legend_settings_btn.setToolTip(
+            translate("Open the point and group appearance settings")
+        )
         self.legend_settings_btn.clicked.connect(self._open_legend_settings)
         settings_layout.addWidget(self.legend_settings_btn, 1)
         legend_layout.addWidget(settings_row)
@@ -392,10 +395,9 @@ class MainWindowSetupMixin:
 
     def _apply_legend_panel_layout(self):
         try:
-            location_key = app_state.legend_location
-            if not wants_docked_legend(location_key):
-                location_key = None
-            is_outside = bool(location_key)
+            # The docked panel is the screen''s legend and is always shown; the outside/inside
+            # distinction went away with the in-plot legend.
+            is_outside = True
             if not self.legend_splitter is not None:
                 return
 
@@ -457,7 +459,7 @@ class MainWindowSetupMixin:
                 translate("Generate the TerraLID entry template, validate it, or import it")
             )
         if self.legend_settings_btn is not None and self.legend_settings_btn is not None:
-            self.legend_settings_btn.setText(translate("Legend Settings…"))
+            self.legend_settings_btn.setText(translate("Point Settings…"))
         if "data" in actions:
             actions["data"].setText(translate("Data"))
         if "display" in actions:

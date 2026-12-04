@@ -81,4 +81,3 @@ def test_enter_with_an_empty_list_is_harmless(main_window) -> None:
     main_window._on_legend_search_return()
 
     assert main_window._legend_list.currentRow() == -1
-    assert app_state.legend_location is not None or True  # no state change expected

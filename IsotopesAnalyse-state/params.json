@@ -1,6 +1,9 @@
 {
+  "ui_theme": "Modern Light",
+  "sheet_name": "Sheet1",
   "render_mode": "PB_EVOL_76",
   "parent_shape_map": {},
+  "selected_3d_cols": [],
   "tsne_params": {
     "perplexity": 30,
     "learning_rate": 200,
@@ -8,23 +11,25 @@
     "n_components": 2
   },
   "parent_groups": {},
-  "ui_theme": "Modern Light",
-  "pca_params": {
-    "random_state": 42,
-    "n_components": 2
-  },
-  "point_size": 60,
-  "v1v2_params": {
-    "a": 0.0,
-    "b": 2.0367,
-    "c": -6.143,
-    "scale": 1.0
-  },
-  "data_cols": [
-    "208Pb/204Pb",
-    "206Pb/204Pb",
-    "207Pb/204Pb"
+  "file_path": "C:/Users/15817/Downloads/12520_2026_2429_MOESM1_ESM.xlsx",
+  "language": "zh",
+  "tooltip_columns": [
+    "Lab No.",
+    "Discovery site",
+    "Period"
   ],
+  "last_group_col": "Site",
+  "plot_panel_legends": {},
+  "silverquest_params": {},
+  "group_cols": [
+    "Site"
+  ],
+  "plot_panels": [],
+  "group_decomposition": {
+    "\u001fbase_column": "Site",
+    "A": "206Pb/204Pb"
+  },
+  "algorithm": "tSNE",
   "ml_params": {
     "min_region_samples": 5,
     "dbscan_min_region_samples": 20,
@@ -48,46 +53,34 @@
     },
     "predict_threshold": 0.9
   },
+  "data_cols": [
+    "208Pb/204Pb",
+    "207Pb/204Pb",
+    "206Pb/204Pb"
+  ],
+  "selected_2d_cols": [],
+  "point_size": 60,
+  "robust_pca_params": {
+    "random_state": 42,
+    "n_components": 2,
+    "support_fraction": 0.75
+  },
+  "v1v2_params": {
+    "a": 0.0,
+    "b": 2.0367,
+    "c": -6.143,
+    "scale": 1.0
+  },
   "umap_params": {
     "n_neighbors": 10,
     "min_dist": 0.1,
     "random_state": 42,
     "n_components": 2
   },
-  "language": "zh",
-  "robust_pca_params": {
+  "pca_params": {
     "random_state": 42,
-    "n_components": 2,
-    "support_fraction": 0.75
-  },
-  "algorithm": "tSNE",
-  "selected_2d_cols": [
-    "208Pb/204Pb",
-    "206Pb/204Pb"
-  ],
-  "last_group_col": "Site",
-  "plot_panel_legends": {},
-  "silverquest_params": {},
-  "tooltip_columns": [
-    "Lab No.",
-    "Object",
-    "Site",
-    "Periods"
-  ],
-  "plot_panels": [
-    "PB_EVOL_76",
-    "PB_EVOL_86"
-  ],
-  "selected_3d_cols": [],
-  "file_path": "C:/Users/15817/Downloads/12520_2026_2429_MOESM1_ESM.xlsx",
-  "sheet_name": "Sheet1",
-  "group_cols": [
-    "Site"
-  ],
-  "group_decomposition": {
-    "\u001fbase_column": "Site",
-    "A": "206Pb/204Pb"
+    "n_components": 2
   },
   "session_version": 2,
-  "saved_at": "2026-12-04T16:56:09"
+  "saved_at": "2026-12-04T17:09:15"
 }
