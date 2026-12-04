@@ -20,6 +20,10 @@ logger = logging.getLogger(__name__)
 # re-enabled its layout, so only one panel could ever show a marginal KDE.
 _constrained_layout_disabled: "weakref.WeakSet" = weakref.WeakSet()
 _marginal_axes_for_figure: "weakref.WeakKeyDictionary" = weakref.WeakKeyDictionary()
+#: The divider axes of each *axes*, which is not the same thing as the figure's: a composed figure
+#: holds two panels, and recording only the figure meant the second panel's clear removed the first
+#: panel's strips - so the first panel stayed shrunk with nothing above it.
+_marginal_axes_for_axes: "weakref.WeakKeyDictionary" = weakref.WeakKeyDictionary()
 
 # Default maximum number of points per group for KDE sampling
 _KDE_MAX_POINTS_DEFAULT = 5000
@@ -309,23 +313,41 @@ def marginal_axes_attached_to(fig: Any) -> bool:
     The bookkeeping of which figure holds marginals is this module's; a renderer that wants to turn
     constrained layout back on has to ask, because doing it while they are attached collapses them to zero.
     """
-    return fig is not None and fig in _marginal_axes_for_figure
+    if fig is None:
+        return False
+    if fig in _marginal_axes_for_figure:
+        return True
+    return any(getattr(axes, "figure", None) is fig for axes in list(_marginal_axes_for_axes))
 
 
 def clear_marginal_axes(ax: Any) -> None:
-    """Remove the marginal axes belonging to *ax*'s figure.
+    """Remove the marginal axes belonging to *ax*.
 
     The caller names the panel it is clearing. It used to take no argument and clear one list held on the
     application, so the second panel to render deleted the first panel's marginal axes.
     """
     fig = getattr(ax, 'figure', None) if ax is not None else None
-    axes = _marginal_axes_for_figure.pop(fig, None) if fig is not None else None
+    axes = _marginal_axes_for_axes.pop(ax, None) if ax is not None else None
+    if fig is not None:
+        recorded = _marginal_axes_for_figure.get(fig)
+        if recorded is not None and recorded == axes:
+            # The figure's mirror follows this panel, so it goes with the pair.
+            _marginal_axes_for_figure.pop(fig, None)
+        elif axes is None and recorded is not None:
+            # No per-panel record: adopt the figure's pair only when this panel is the only one
+            # that could own it. A composed figure holds two, and taking the pair here is what
+            # removed the other panel's strips.
+            others = [axes_now for axes_now in getattr(fig, 'axes', []) if axes_now not in recorded]
+            if len(others) <= 1:
+                axes = recorded
+                _marginal_axes_for_figure.pop(fig, None)
     for marginal in axes or ():
         try:
             marginal.remove()
         except Exception as err:
             logger.warning("clear_marginal_axes failed: %s", err)
-    if fig is not None and fig in _constrained_layout_disabled:
+    still_attached = marginal_axes_attached_to(fig)
+    if fig is not None and fig in _constrained_layout_disabled and not still_attached:
         _constrained_layout_disabled.discard(fig)
         try:
             configure_constrained_layout(fig)
@@ -585,8 +607,11 @@ def draw_marginal_kde(
 
     if fig is not None:
         _marginal_axes_for_figure[fig] = (ax_top, ax_right)
+    try:
+        _marginal_axes_for_axes[ax] = (ax_top, ax_right)
+    except Exception as err:
+        logger.warning("Could not record the marginal axes of the panel: %s", err)
     state_gateway.set_marginal_axes((ax_top, ax_right))
     # NOTE: constrained layout stays OFF while the divider axes exist (see
     # the disable block at the top of this function); clear_marginal_axes
     # re-enables it. Re-enabling here would warn on every draw.
-
