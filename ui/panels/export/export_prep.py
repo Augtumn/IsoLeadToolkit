@@ -199,8 +199,14 @@ class ExportPanelPrepMixin:
         tick_size_for_export: int | None = None,
         legend_marker_size: int | None = None,
         legend_spec: "object | None" = None,
+        layout: str = "single",
+        panels: tuple[str, ...] = (),
     ):
-        """Create an offscreen figure rendered with current mode and export profile."""
+        """Create an offscreen figure rendered with current mode and export profile.
+
+        *layout* is ``single`` or ``double``; a double panel is twice as wide and is drawn by the
+        composer, so the single-axes path below is skipped for it.
+        """
         import matplotlib.pyplot as plt
         from matplotlib.figure import Figure
         from visualization.plotting import refresh_paleoisochron_labels
@@ -232,14 +238,24 @@ class ExportPanelPrepMixin:
                         title_fontsize=title_size_for_export,
                         tick_fontsize=tick_size_for_export,
                     ))
+                # A side-by-side figure is twice as wide: one preset width would squeeze two
+                # panels into the space of one.
+                figure_size = tuple(profile['figsize'])
+                if str(layout).strip().lower() == "double":
+                    figure_size = (float(figure_size[0]) * 2.0, float(figure_size[1]))
                 export_fig = Figure(
-                    figsize=profile['figsize'],
+                    figsize=figure_size,
                     dpi=int(profile['dpi']),
                     constrained_layout=True,
                 )
-                export_ax = export_fig.add_subplot(111)
+                if str(layout).strip().lower() == "double":
+                    # The composer builds its own panels; the single-axes path below would
+                    # otherwise add a third.
+                    block_axes = None
+                else:
+                    block_axes = export_fig.add_subplot(111)
+                    state_gateway.set_figure_axes(export_fig, block_axes)
 
-                state_gateway.set_figure_axes(export_fig, export_ax)
                 state_gateway.set_palette_and_marker_map(locked_palette, locked_marker_map)
                 # Override marker size so plot functions use the export value
                 state_gateway.set_plot_marker_size(point_size_for_export)
@@ -283,10 +299,20 @@ class ExportPanelPrepMixin:
                         frame_alpha=float(app_state.legend_frame_alpha),
                     ),
                 )
-                with for_export(export_spec):
-                    render_ok = self._render_current_mode_sync(point_size=point_size_for_export)
-                if not render_ok:
-                    raise RuntimeError("Failed to render export figure.")
+                if str(layout).strip().lower() == "double":
+                    from ui.panels.export.double_panel import render_double_panel
+
+                    pair = [str(mode) for mode in (panels or ()) if mode][:2]
+                    if len(pair) < 2:
+                        pair = [str(app_state.render_mode), str(app_state.render_mode)]
+                    render_double_panel(export_fig, pair, group_col=str(app_state.last_group_col))
+                else:
+                    with for_export(export_spec):
+                        render_ok = self._render_current_mode_sync(
+                            point_size=point_size_for_export
+                        )
+                    if not render_ok:
+                        raise RuntimeError("Failed to render export figure.")
 
                 # Re-run overlay label placement for the export/preview canvas.
                 try:
@@ -294,8 +320,10 @@ class ExportPanelPrepMixin:
                 except Exception as label_err:
                     logger.warning("_create_export_figure failed: %s", label_err)
 
-                # Keep exported geometry consistent with what user sees currently.
-                self._apply_axis_view(export_ax, original_view)
+                # Keep exported geometry consistent with what user sees currently. A double
+                # panel has no single axes to replay a zoom onto.
+                if block_axes is not None:
+                    self._apply_axis_view(block_axes, original_view)
                 try:
                     refresh_paleoisochron_labels()
                 except Exception as err:

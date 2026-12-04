@@ -109,6 +109,8 @@ class ExportPreviewDialogMixin:
                 title_size_for_export,
                 tick_size_for_export,
                 legend_spec=state_legend,
+                layout=str(state.get('layout', 'single')),
+                panels=tuple(state.get('panels', ())),
             )
             preview_width_px = int(round(float(profile['figsize'][0]) * float(profile['dpi'])))
             preview_height_px = int(round(float(profile['figsize'][1]) * float(profile['dpi'])))
@@ -223,6 +225,11 @@ class ExportPreviewDialogMixin:
                 'debounce_timer': QTimer(dialog),
                 'refreshing': False,
                 'legend_spec': state_legend,
+                'layout': 'single',
+                'panels': (
+                    str(panel_a_combo.currentData() or ""),
+                    str(panel_b_combo.currentData() or ""),
+                ),
             }
             state['debounce_timer'].setSingleShot(True)
             state['debounce_timer'].setInterval(_PREVIEW_DEBOUNCE_MS)
@@ -271,6 +278,8 @@ class ExportPreviewDialogMixin:
                         state['tick_size'],
                         legend_marker_size=state['legend_marker_size'],
                         legend_spec=state['legend_spec'],
+                        layout=str(state.get('layout', 'single')),
+                        panels=tuple(state.get('panels', ())),
                     )
                     state['preview_fig'] = new_fig
                     new_ax = new_fig.axes[0] if new_fig.axes else None
@@ -387,6 +396,22 @@ class ExportPreviewDialogMixin:
             # The in-figure legend belongs to the exported figure: its position is chosen here,
             # where the preview shows the result, and it is written through the gateway so the
             # export render (which runs in the export scope) picks it up.
+            layout_combo = _controls.layout_combo
+            panel_a_combo = _controls.panel_a_combo
+            panel_b_combo = _controls.panel_b_combo
+
+            def _apply_layout(*_args) -> None:
+                state['layout'] = str(layout_combo.currentData() or "single")
+                state['panels'] = (
+                    str(panel_a_combo.currentData() or ""),
+                    str(panel_b_combo.currentData() or ""),
+                )
+                _schedule_refresh()
+
+            layout_combo.currentIndexChanged.connect(_apply_layout)
+            panel_a_combo.currentIndexChanged.connect(_apply_layout)
+            panel_b_combo.currentIndexChanged.connect(_apply_layout)
+
             legend_position_combo = _controls.legend_position_combo
 
             def _apply_legend_position(_index: int = 0) -> None:

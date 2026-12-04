@@ -1044,5 +1044,11 @@
   "Open the point and group appearance settings": "打开点与分组的外观设置",
   "Output": "输出",
   "Marks": "图形",
-  "Canvas": "画布"
+  "Canvas": "画布",
+  "Layout": "版面",
+  "Arrangement": "排布",
+  "Single panel": "单图",
+  "Two panels": "双联",
+  "Panel A": "面板 A",
+  "Panel B": "面板 B"
 }

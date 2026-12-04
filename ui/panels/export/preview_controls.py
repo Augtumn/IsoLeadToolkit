@@ -91,6 +91,36 @@ def _build_export_controls(
     column_layout.setContentsMargins(4, 4, 4, 4)
     column_layout.setSpacing(8)
 
+    # ── 版面：一张图还是并排两张 ───────────────────────
+    from core.render_modes import RENDER_MODE_CHOICES
+
+    layout_group, layout_form = _group("Layout")
+    layout_combo = QComboBox()
+    layout_combo.addItem(translate("Single panel"), "single")
+    layout_combo.addItem(translate("Two panels"), "double")
+    layout_form.addRow(_label("Arrangement"), layout_combo)
+
+    def _mode_combo(selected: str) -> QComboBox:
+        combo = QComboBox()
+        for label, value in RENDER_MODE_CHOICES:
+            combo.addItem(translate(label), value)
+        index = combo.findData(str(selected))
+        combo.setCurrentIndex(index if index >= 0 else 0)
+        return combo
+
+    # Panel A follows the mode being looked at; panel B defaults to the other open panel, so
+    # the pair on screen is the pair in the file unless the user says otherwise.
+    panels_now = list(app_state.plot_panels or [])
+    mode_now = str(app_state.render_mode or "")
+    second_default = panels_now[1] if len(panels_now) > 1 else (
+        "PB_EVOL_86" if mode_now == "PB_EVOL_76" else "PB_EVOL_76"
+    )
+    panel_a_combo = _mode_combo(mode_now or (panels_now[0] if panels_now else "PB_EVOL_76"))
+    panel_b_combo = _mode_combo(second_default)
+    layout_form.addRow(_label("Panel A"), panel_a_combo)
+    layout_form.addRow(_label("Panel B"), panel_b_combo)
+    column_layout.addWidget(layout_group)
+
     # ── 输出：文件是什么 ──────────────────────────────
     output_group, output_form = _group("Output")
     preset_combo = QComboBox()
@@ -209,6 +239,9 @@ def _build_export_controls(
 
     return SimpleNamespace(
         widget=column,
+        layout_combo=layout_combo,
+        panel_a_combo=panel_a_combo,
+        panel_b_combo=panel_b_combo,
         dpi_slider=dpi_slider,
         dpi_spin=dpi_spin,
         format_combo=format_combo,

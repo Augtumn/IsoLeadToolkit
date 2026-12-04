@@ -1044,5 +1044,11 @@
   "Open the point and group appearance settings": "Open the point and group appearance settings",
   "Output": "Output",
   "Marks": "Marks",
-  "Canvas": "Canvas"
+  "Canvas": "Canvas",
+  "Layout": "Layout",
+  "Arrangement": "Arrangement",
+  "Single panel": "Single panel",
+  "Two panels": "Two panels",
+  "Panel A": "Panel A",
+  "Panel B": "Panel B"
 }
