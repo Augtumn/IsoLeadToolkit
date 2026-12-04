@@ -76,8 +76,17 @@ def _style_legend(
     legend: Any,
     show_marginal_kde: bool = False,
     location_key: str | None = None,
+    offset: tuple[float, float] | None = None,
+    frame_on: bool | None = None,
+    frame_alpha: float | None = None,
 ) -> None:
-    """Apply legend styling from app_state."""
+    """Apply legend styling: the export's own values when it has them, the application's otherwise.
+
+    The export's spec is what the dialog just chose, and this function runs right after the legend
+    was placed with it. Reading the application's offset here put the two in conflict - the file's
+    legend ended up nudged by the screen's last drag while the dialog's arrows changed nothing that
+    survived the save. A screen render passes none of these and keeps reading the state.
+    """
     if legend is None:
         return
     legend_ax = getattr(app_state, 'legend_ax', None)
@@ -85,6 +94,7 @@ def _style_legend(
         loc, bbox, _mode, _pad = _legend_layout_config(
             show_marginal_kde=show_marginal_kde,
             location_key=location_key,
+            offset=offset,
         )
         try:
             legend.set_loc(loc)
@@ -96,15 +106,15 @@ def _style_legend(
             except Exception as err:
                 logger.warning("_style_legend failed: %s", err)
 
-    frame_on = bool(app_state.legend_frame_on)
-    legend.set_frame_on(frame_on)
+    show_frame = bool(app_state.legend_frame_on) if frame_on is None else bool(frame_on)
+    legend.set_frame_on(show_frame)
     frame = legend.get_frame()
-    if frame_on:
+    if show_frame:
         try:
             frame.set_facecolor(app_state.legend_frame_facecolor)
             frame.set_edgecolor(app_state.legend_frame_edgecolor)
             frame.set_alpha(
-                float(app_state.legend_frame_alpha)
+                float(app_state.legend_frame_alpha) if frame_alpha is None else float(frame_alpha)
             )
         except Exception as err:
             logger.warning("_style_legend failed: %s", err)

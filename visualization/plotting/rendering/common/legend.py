@@ -27,8 +27,23 @@ _MAX_INLINE_LEGEND_ENTRIES = 12
 #: it describes, and a tight-bbox export grows to the legend instead of the legend fitting the plot.
 _MAX_IN_AXES_ENTRIES = 6
 
-#: The most rows an in-plot legend may take. Two rows of six keeps the axes the larger half.
-_MAX_LEGEND_ROWS = 2
+#: How many entries a *figure* legend of a composed two-panel export may collect. The shared legend
+#: is laid out in rows under the canvas, so the width limit that protects a single axes does not
+#: apply to it: capping at six is what cut a twenty-group legend down to a third of its groups.
+_MAX_SHARED_LEGEND_ENTRIES = 30
+
+
+def _inline_entry_capacity(spec: Any) -> int:
+    """How many legend entries one axes may carry for this render.
+
+    A side-by-side export has no legend inside its panels - the composer merges the panels'
+    entries into one figure legend under the canvas - so its entries are collected for that
+    legend and the per-axes width limit would only throw groups away.
+    """
+    layout = str(getattr(spec, "layout", "") or "").strip().lower()
+    if layout == "double":
+        return _MAX_SHARED_LEGEND_ENTRIES
+    return min(_MAX_INLINE_LEGEND_ENTRIES, _MAX_IN_AXES_ENTRIES)
 
 
 def legend_order_permutation(labels: list[Any], order_keys: list[Any]) -> list[int]:
@@ -221,23 +236,9 @@ def _place_inline_legend(
     draw_labels = inline_labels if inline_labels is not None else legend_labels
     merged = inline_handles is not None
 
-    n_cats = len(draw_labels)
-    # A safety limit, not a policy: the legend used to stop at thirty entries, so a dataset with
-    # more groups drew no legend at all even when the user asked for one in the plot. Where the
-    # legend goes, and whether it is drawn inside the axes, is decided by legend_position.
-    if n_cats > _MAX_INLINE_LEGEND_ENTRIES:
-        logger.warning(
-            "The legend has %d entries; showing the first %d. Use the group panel for the rest.",
-            n_cats,
-            _MAX_INLINE_LEGEND_ENTRIES,
-        )
-    if False:
-        logger.warning(
-            "Not drawing the in-plot legend: %d entries is beyond the %d this drawing handles",
-            n_cats,
-            _MAX_INLINE_LEGEND_ENTRIES,
-        )
-        return
+    # How many of these entries reach the figure is decided below, once the render knows whether
+    # the legend is drawn inside one axes or collected into a figure legend, and it is reported
+    # there. A second warning here said "showing the first N" while nothing was cut yet.
 
     # The in-plot legend is for the file, not for the screen: the legend panel is the screen's
     # legend (interactive, scrollable, free of plot area) and an exported figure has no panel.
@@ -313,7 +314,16 @@ def _place_inline_legend(
         except Exception as err:
             logger.warning("_place_inline_legend failed: %s", err)
 
-    _style_legend(legend, show_marginal_kde=show_marginal_kde, location_key=location_key)
+    # The export's own position, offset and frame: they were just applied above, and re-reading the
+    # application here is what let the screen's last nudge drag move a file's legend.
+    _style_legend(
+        legend,
+        show_marginal_kde=show_marginal_kde,
+        location_key=location_key,
+        offset=offset if legend_spec is not None else None,
+        frame_on=frame_on if legend_spec is not None else None,
+        frame_alpha=frame_alpha if legend_spec is not None else None,
+    )
     if legend is not None and legend_spec is not None:
         try:
             legend.get_frame().set_alpha(frame_alpha)
@@ -381,7 +391,11 @@ def _render_legend(
         # smaller part of the picture - measured on a twenty-group workbook: a 3.35 in figure was
         # saved as 8.03 in. Six entries fit a single-column axes; beyond that the group panel is
         # the right place to read the list, so the figure carries the first six and says so.
-        capacity = min(_MAX_INLINE_LEGEND_ENTRIES, _MAX_IN_AXES_ENTRIES)
+        # A composed two-panel figure is the exception, and it is a different drawing: its entries
+        # go to one figure legend under the canvas, so the axes width limit does not apply.
+        from ..export_scope import current_export_spec
+
+        capacity = _inline_entry_capacity(current_export_spec())
         if len(legend_labels) > capacity:
             logger.warning(
                 "The legend has %d entries; showing the first %d inside the axes. The rest are in "
