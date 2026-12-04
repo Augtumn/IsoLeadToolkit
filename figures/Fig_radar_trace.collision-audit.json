@@ -1,0 +1,48 @@
+{
+  "pdf": "figures\\Fig_radar_trace.pdf",
+  "auditable": true,
+  "verdict": "REVIEW REQUIRED",
+  "page_count": 1,
+  "visible_text_box_count": 13,
+  "text_trace_count": 13,
+  "stroke_path_count": 27,
+  "filled_region_count": 7,
+  "image_region_count": 0,
+  "summary": {
+    "fail": 0,
+    "warn": 1,
+    "contained_fill_overlays": 0,
+    "contained_image_overlays": 0
+  },
+  "thresholds": {
+    "text_inset_pt": 0.6,
+    "min_overlap_ratio": 0.05,
+    "clipping_tolerance_pt": 0.5
+  },
+  "findings": [
+    {
+      "severity": "WARN",
+      "kind": "text-fill-edge",
+      "page": 1,
+      "message": "Text partially overlaps the edge of 1 filled region(s)",
+      "text": "0.50",
+      "text_bbox": [
+        119.79638671875,
+        91.86540222167969,
+        132.6409912109375,
+        98.46540069580078
+      ],
+      "other_text": null,
+      "other_bbox": [
+        73.38737487792969,
+        94.48335266113281,
+        142.83055114746094,
+        172.89096069335938
+      ],
+      "object_count": 1,
+      "object_indexes": [
+        16
+      ]
+    }
+  ]
+}

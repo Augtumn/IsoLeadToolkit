@@ -1,0 +1,96 @@
+{
+  "pdf": "figures\\Fig_trace_elements.pdf",
+  "auditable": true,
+  "verdict": "REVIEW REQUIRED",
+  "page_count": 1,
+  "visible_text_box_count": 94,
+  "text_trace_count": 121,
+  "stroke_path_count": 77,
+  "filled_region_count": 49,
+  "image_region_count": 7,
+  "summary": {
+    "fail": 0,
+    "warn": 3,
+    "contained_fill_overlays": 7,
+    "contained_image_overlays": 5
+  },
+  "thresholds": {
+    "text_inset_pt": 0.6,
+    "min_overlap_ratio": 0.05,
+    "clipping_tolerance_pt": 0.5
+  },
+  "findings": [
+    {
+      "severity": "WARN",
+      "kind": "text-fill-edge",
+      "page": 1,
+      "message": "Text partially overlaps the edge of 1 filled region(s)",
+      "text": "Ti",
+      "text_bbox": [
+        38.62216567993164,
+        239.29806518554688,
+        44.67299270629883,
+        246.8980712890625
+      ],
+      "other_text": null,
+      "other_bbox": [
+        25.993701934814453,
+        135.62680053710938,
+        134.84410095214844,
+        244.47720336914062
+      ],
+      "object_count": 1,
+      "object_indexes": [
+        38
+      ]
+    },
+    {
+      "severity": "WARN",
+      "kind": "text-fill-edge",
+      "page": 1,
+      "message": "Text partially overlaps the edge of 1 filled region(s)",
+      "text": "0.50",
+      "text_bbox": [
+        93.1944351196289,
+        160.648681640625,
+        103.70365905761719,
+        166.04867553710938
+      ],
+      "other_text": null,
+      "other_bbox": [
+        64.46932220458984,
+        163.47389221191406,
+        107.4515609741211,
+        212.00469970703125
+      ],
+      "object_count": 1,
+      "object_indexes": [
+        53
+      ]
+    },
+    {
+      "severity": "WARN",
+      "kind": "text-fill-edge",
+      "page": 1,
+      "message": "Text partially overlaps the edge of 1 filled region(s)",
+      "text": "Ni",
+      "text_bbox": [
+        115.57500457763672,
+        239.29806518554688,
+        122.75067901611328,
+        246.8980712890625
+      ],
+      "other_text": null,
+      "other_bbox": [
+        25.993701934814453,
+        135.62680053710938,
+        134.84410095214844,
+        244.47720336914062
+      ],
+      "object_count": 1,
+      "object_indexes": [
+        38
+      ]
+    }
+  ]
+}

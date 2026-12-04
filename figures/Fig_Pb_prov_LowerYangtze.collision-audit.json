@@ -1,0 +1,48 @@
+{
+  "pdf": "D:\\Code\\IsotopesAnalyse\\figures\\Fig_Pb_prov_LowerYangtze.pdf",
+  "auditable": true,
+  "verdict": "REVIEW REQUIRED",
+  "page_count": 1,
+  "visible_text_box_count": 38,
+  "text_trace_count": 45,
+  "stroke_path_count": 349,
+  "filled_region_count": 347,
+  "image_region_count": 0,
+  "summary": {
+    "fail": 0,
+    "warn": 1,
+    "contained_fill_overlays": 0,
+    "contained_image_overlays": 0
+  },
+  "thresholds": {
+    "text_inset_pt": 0.6,
+    "min_overlap_ratio": 0.05,
+    "clipping_tolerance_pt": 0.5
+  },
+  "findings": [
+    {
+      "severity": "WARN",
+      "kind": "text-fill-edge",
+      "page": 1,
+      "message": "Text partially overlaps the edge of 1 filled region(s)",
+      "text": "a",
+      "text_bbox": [
+        40.47556686401367,
+        26.08673667907715,
+        46.59324264526367,
+        37.08673858642578
+      ],
+      "other_text": null,
+      "other_bbox": [
+        41.0966911315918,
+        28.972183227539062,
+        182.1511993408203,
+        162.59243774414062
+      ],
+      "object_count": 1,
+      "object_indexes": [
+        46
+      ]
+    }
+  ]
+}

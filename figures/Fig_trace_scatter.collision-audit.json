@@ -1,0 +1,480 @@
+{
+  "pdf": "figures\\Fig_trace_scatter.pdf",
+  "auditable": true,
+  "verdict": "FIX BEFORE DELIVERY",
+  "page_count": 1,
+  "visible_text_box_count": 41,
+  "text_trace_count": 63,
+  "stroke_path_count": 311,
+  "filled_region_count": 194,
+  "image_region_count": 0,
+  "summary": {
+    "fail": 11,
+    "warn": 8,
+    "contained_fill_overlays": 4,
+    "contained_image_overlays": 0
+  },
+  "thresholds": {
+    "text_inset_pt": 0.6,
+    "min_overlap_ratio": 0.05,
+    "clipping_tolerance_pt": 0.5
+  },
+  "findings": [
+    {
+      "severity": "FAIL",
+      "kind": "text-stroke",
+      "page": 1,
+      "message": "Text is crossed by 1 stroked path(s)",
+      "text": "a",
+      "text_bbox": [
+        40.487422943115234,
+        27.144338607788086,
+        46.605098724365234,
+        38.14434051513672
+      ],
+      "other_text": null,
+      "other_bbox": [
+        36.62086868286133,
+        -21.171463012695312,
+        149.4252166748047,
+        244.83978271484375
+      ],
+      "object_count": 1,
+      "object_indexes": [
+        36
+      ]
+    },
+    {
+      "severity": "FAIL",
+      "kind": "text-stroke",
+      "page": 1,
+      "message": "Text is crossed by 1 stroked path(s)",
+      "text": "红铜（n=41）",
+      "text_bbox": [
+        59.11988067626953,
+        216.07675170898438,
+        109.13941192626953,
+        224.4668731689453
+      ],
+      "other_text": null,
+      "other_bbox": [
+        36.62086868286133,
+        -21.171463012695312,
+        149.4252166748047,
+        244.83978271484375
+      ],
+      "object_count": 1,
+      "object_indexes": [
+        36
+      ]
+    },
+    {
+      "severity": "FAIL",
+      "kind": "text-stroke",
+      "page": 1,
+      "message": "Text is crossed by 1 stroked path(s)",
+      "text": "Ni（μg/g）",
+      "text_bbox": [
+        112.81367492675781,
+        189.26065063476562,
+        157.0094757080078,
+        198.6995391845703
+      ],
+      "other_text": null,
+      "other_bbox": [
+        36.62086868286133,
+        -21.171463012695312,
+        149.4252166748047,
+        244.83978271484375
+      ],
+      "object_count": 1,
+      "object_indexes": [
+        36
+      ]
+    },
+    {
+      "severity": "FAIL",
+      "kind": "text-stroke",
+      "page": 1,
+      "message": "Text is crossed by 1 stroked path(s)",
+      "text": "750",
+      "text_bbox": [
+        125.25366973876953,
+        178.0684356689453,
+        137.93162536621094,
+        185.66844177246094
+      ],
+      "other_text": null,
+      "other_bbox": [
+        65.8681640625,
+        71.44395446777344,
+        267.6250305175781,
+        188.5677490234375
+      ],
+      "object_count": 1,
+      "object_indexes": [
+        34
+      ]
+    },
+    {
+      "severity": "FAIL",
+      "kind": "text-stroke",
+      "page": 1,
+      "message": "Text is crossed by 1 stroked path(s)",
+      "text": "1500",
+      "text_bbox": [
+        213.19638061523438,
+        178.0684356689453,
+        230.09994506835938,
+        185.66844177246094
+      ],
+      "other_text": null,
+      "other_bbox": [
+        65.8681640625,
+        71.44395446777344,
+        267.6250305175781,
+        188.5677490234375
+      ],
+      "object_count": 1,
+      "object_indexes": [
+        34
+      ]
+    },
+    {
+      "severity": "FAIL",
+      "kind": "text-stroke",
+      "page": 1,
+      "message": "Text is crossed by 1 stroked path(s)",
+      "text": "Ti（μg/g）",
+      "text_bbox": [
+        243.56964111328125,
+        78.49014282226562,
+        253.00851440429688,
+        121.35585021972656
+      ],
+      "other_text": null,
+      "other_bbox": [
+        65.8681640625,
+        71.44395446777344,
+        267.6250305175781,
+        188.5677490234375
+      ],
+      "object_count": 1,
+      "object_indexes": [
+        34
+      ]
+    },
+    {
+      "severity": "FAIL",
+      "kind": "text-stroke",
+      "page": 1,
+      "message": "Text is crossed by 1 stroked path(s)",
+      "text": "2000",
+      "text_bbox": [
+        257.1925354003906,
+        119.70296478271484,
+        274.0960693359375,
+        127.30296325683594
+      ],
+      "other_text": null,
+      "other_bbox": [
+        65.8681640625,
+        71.44395446777344,
+        267.6250305175781,
+        188.5677490234375
+      ],
+      "object_count": 1,
+      "object_indexes": [
+        34
+      ]
+    },
+    {
+      "severity": "FAIL",
+      "kind": "text-stroke",
+      "page": 1,
+      "message": "Text is crossed by 1 stroked path(s)",
+      "text": "1000",
+      "text_bbox": [
+        257.1925354003906,
+        144.3500518798828,
+        274.0960693359375,
+        151.95005798339844
+      ],
+      "other_text": null,
+      "other_bbox": [
+        65.8681640625,
+        71.44395446777344,
+        267.6250305175781,
+        188.5677490234375
+      ],
+      "object_count": 1,
+      "object_indexes": [
+        34
+      ]
+    },
+    {
+      "severity": "FAIL",
+      "kind": "text-stroke",
+      "page": 1,
+      "message": "Text is crossed by 1 stroked path(s)",
+      "text": "750",
+      "text_bbox": [
+        366.2419738769531,
+        178.0684356689453,
+        378.919921875,
+        185.66844177246094
+      ],
+      "other_text": null,
+      "other_bbox": [
+        280.9762268066406,
+        120.75260925292969,
+        489.05401611328125,
+        181.15676879882812
+      ],
+      "object_count": 1,
+      "object_indexes": [
+        188
+      ]
+    },
+    {
+      "severity": "FAIL",
+      "kind": "text-stroke",
+      "page": 1,
+      "message": "Text is crossed by 1 stroked path(s)",
+      "text": "1000",
+      "text_bbox": [
+        394.1447448730469,
+        178.0684356689453,
+        411.04827880859375,
+        185.66844177246094
+      ],
+      "other_text": null,
+      "other_bbox": [
+        280.9762268066406,
+        120.75260925292969,
+        489.05401611328125,
+        181.15676879882812
+      ],
+      "object_count": 1,
+      "object_indexes": [
+        188
+      ]
+    },
+    {
+      "severity": "FAIL",
+      "kind": "text-stroke",
+      "page": 1,
+      "message": "Text is crossed by 1 stroked path(s)",
+      "text": "1250",
+      "text_bbox": [
+        424.1647033691406,
+        178.0684356689453,
+        441.0682373046875,
+        185.66844177246094
+      ],
+      "other_text": null,
+      "other_bbox": [
+        280.9762268066406,
+        120.75260925292969,
+        489.05401611328125,
+        181.15676879882812
+      ],
+      "object_count": 1,
+      "object_indexes": [
+        188
+      ]
+    },
+    {
+      "severity": "WARN",
+      "kind": "text-fill-edge",
+      "page": 1,
+      "message": "Text partially overlaps the edge of 1 filled region(s)",
+      "text": "0",
+      "text_bbox": [
+        280.41644287109375,
+        178.0684356689453,
+        284.6431884765625,
+        185.66844177246094
+      ],
+      "other_text": null,
+      "other_bbox": [
+        280.9762268066406,
+        120.75260925292969,
+        489.05401611328125,
+        181.15676879882812
+      ],
+      "object_count": 1,
+      "object_indexes": [
+        188
+      ]
+    },
+    {
+      "severity": "WARN",
+      "kind": "text-fill-edge",
+      "page": 1,
+      "message": "Text partially overlaps the edge of 1 filled region(s)",
+      "text": "250",
+      "text_bbox": [
+        306.2020263671875,
+        178.0684356689453,
+        318.8799743652344,
+        185.66844177246094
+      ],
+      "other_text": null,
+      "other_bbox": [
+        280.9762268066406,
+        120.75260925292969,
+        489.05401611328125,
+        181.15676879882812
+      ],
+      "object_count": 1,
+      "object_indexes": [
+        188
+      ]
+    },
+    {
+      "severity": "WARN",
+      "kind": "text-fill-edge",
+      "page": 1,
+      "message": "Text partially overlaps the edge of 1 filled region(s)",
+      "text": "500",
+      "text_bbox": [
+        336.22198486328125,
+        178.0684356689453,
+        348.8999328613281,
+        185.66844177246094
+      ],
+      "other_text": null,
+      "other_bbox": [
+        280.9762268066406,
+        120.75260925292969,
+        489.05401611328125,
+        181.15676879882812
+      ],
+      "object_count": 1,
+      "object_indexes": [
+        188
+      ]
+    },
+    {
+      "severity": "WARN",
+      "kind": "text-fill-edge",
+      "page": 1,
+      "message": "Text partially overlaps the edge of 1 filled region(s)",
+      "text": "Ni（μg/g）",
+      "text_bbox": [
+        353.8019714355469,
+        189.26065063476562,
+        397.9977722167969,
+        198.6995391845703
+      ],
+      "other_text": null,
+      "other_bbox": [
+        277.51190185546875,
+        76.0081787109375,
+        387.83642578125,
+        192.14373779296875
+      ],
+      "object_count": 1,
+      "object_indexes": [
+        190
+      ]
+    },
+    {
+      "severity": "WARN",
+      "kind": "text-fill-edge",
+      "page": 1,
+      "message": "Text partially overlaps the edge of 1 filled region(s)",
+      "text": "750",
+      "text_bbox": [
+        366.2419738769531,
+        178.0684356689453,
+        378.919921875,
+        185.66844177246094
+      ],
+      "other_text": null,
+      "other_bbox": [
+        280.9762268066406,
+        120.75260925292969,
+        489.05401611328125,
+        181.15676879882812
+      ],
+      "object_count": 1,
+      "object_indexes": [
+        188
+      ]
+    },
+    {
+      "severity": "WARN",
+      "kind": "text-fill-edge",
+      "page": 1,
+      "message": "Text partially overlaps the edge of 1 filled region(s)",
+      "text": "1000",
+      "text_bbox": [
+        394.1447448730469,
+        178.0684356689453,
+        411.04827880859375,
+        185.66844177246094
+      ],
+      "other_text": null,
+      "other_bbox": [
+        280.9762268066406,
+        120.75260925292969,
+        489.05401611328125,
+        181.15676879882812
+      ],
+      "object_count": 1,
+      "object_indexes": [
+        188
+      ]
+    },
+    {
+      "severity": "WARN",
+      "kind": "text-fill-edge",
+      "page": 1,
+      "message": "Text partially overlaps the edge of 1 filled region(s)",
+      "text": "1250",
+      "text_bbox": [
+        424.1647033691406,
+        178.0684356689453,
+        441.0682373046875,
+        185.66844177246094
+      ],
+      "other_text": null,
+      "other_bbox": [
+        280.9762268066406,
+        120.75260925292969,
+        489.05401611328125,
+        181.15676879882812
+      ],
+      "object_count": 1,
+      "object_indexes": [
+        188
+      ]
+    },
+    {
+      "severity": "WARN",
+      "kind": "text-fill-edge",
+      "page": 1,
+      "message": "Text partially overlaps the edge of 1 filled region(s)",
+      "text": "1500",
+      "text_bbox": [
+        454.1846923828125,
+        178.0684356689453,
+        471.0882263183594,
+        185.66844177246094
+      ],
+      "other_text": null,
+      "other_bbox": [
+        280.9762268066406,
+        120.75260925292969,
+        489.05401611328125,
+        181.15676879882812
+      ],
+      "object_count": 1,
+      "object_indexes": [
+        188
+      ]
+    }
+  ]
+}

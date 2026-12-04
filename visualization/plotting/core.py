@@ -43,10 +43,28 @@ def _lazy_import_mpltern() -> None:
         import mpltern as _mpltern
         mpltern = _mpltern
 
-def _ensure_axes(dimensions: int | str = 2) -> Any | None:
-    """Ensure the figure has the correct axes dimensionality."""
+def _ensure_axes(dimensions: int | str = 2, axes: Any = None) -> Any | None:
+    """Ensure the figure has the correct axes dimensionality.
+
+    *axes*, when given, is the axes the caller has already prepared - a panel of a composite
+    export, for instance. It is adopted as the render target when its projection fits, and the
+    figure is never cleared: clearing is what makes a single-axes figure correct and what wipes
+    a side-by-side one.
+    """
     if app_state.fig is None:
         return None
+
+    if axes is not None:
+        wanted_name = '3d' if dimensions == 3 else ('ternary' if dimensions == 'ternary' else None)
+        given_name = getattr(axes, 'name', '')
+        fits = (
+            given_name == wanted_name
+            if wanted_name is not None
+            else given_name not in ('3d', 'ternary')
+        )
+        if fits:
+            state_gateway.set_axis(axes)
+            return axes
 
     current_name = getattr(app_state.ax, 'name', '') if app_state.ax is not None else ''
 

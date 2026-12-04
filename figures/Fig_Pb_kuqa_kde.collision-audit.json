@@ -1,0 +1,48 @@
+{
+  "pdf": "figures\\Fig_Pb_kuqa_kde.pdf",
+  "auditable": true,
+  "verdict": "REVIEW REQUIRED",
+  "page_count": 1,
+  "visible_text_box_count": 43,
+  "text_trace_count": 55,
+  "stroke_path_count": 378,
+  "filled_region_count": 373,
+  "image_region_count": 0,
+  "summary": {
+    "fail": 0,
+    "warn": 1,
+    "contained_fill_overlays": 0,
+    "contained_image_overlays": 0
+  },
+  "thresholds": {
+    "text_inset_pt": 0.6,
+    "min_overlap_ratio": 0.05,
+    "clipping_tolerance_pt": 0.5
+  },
+  "findings": [
+    {
+      "severity": "WARN",
+      "kind": "text-fill-edge",
+      "page": 1,
+      "message": "Text partially overlaps the edge of 1 filled region(s)",
+      "text": "a",
+      "text_bbox": [
+        40.47556686401367,
+        13.545111656188965,
+        46.59324264526367,
+        24.54511070251465
+      ],
+      "other_text": null,
+      "other_bbox": [
+        45.215484619140625,
+        15.887054443359375,
+        227.75177001953125,
+        121.50802612304688
+      ],
+      "object_count": 1,
+      "object_indexes": [
+        58
+      ]
+    }
+  ]
+}

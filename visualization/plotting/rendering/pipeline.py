@@ -46,7 +46,9 @@ def run(adapter: ModeAdapter, context: RenderContext) -> bool:
         adapter.validate(context)
 
         captured = capture_view(context.axes)
-        _ensure_axes(dimensions=adapter.axes_dimensions(context))
+        # A caller that prepared an axes (a composite export, a panel) keeps it: the
+        # pipeline must not replace it with a fresh subplot.
+        _ensure_axes(dimensions=adapter.axes_dimensions(context), axes=context.axes)
         # Ensuring the axes may have created one; from here the render draws into what exists.
         context = context.with_axes(app_state.ax)
         if context.axes is None:

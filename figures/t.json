@@ -1,0 +1,46 @@
+{
+  "pdf": "figures\\Fig_Pb_prov_Tarim.pdf",
+  "auditable": true,
+  "verdict": "FIX BEFORE DELIVERY",
+  "page_count": 1,
+  "visible_text_box_count": 37,
+  "text_trace_count": 44,
+  "stroke_path_count": 343,
+  "filled_region_count": 341,
+  "image_region_count": 0,
+  "summary": {
+    "fail": 1,
+    "warn": 0,
+    "contained_fill_overlays": 0,
+    "contained_image_overlays": 0
+  },
+  "thresholds": {
+    "text_inset_pt": 0.6,
+    "min_overlap_ratio": 0.05,
+    "clipping_tolerance_pt": 0.5
+  },
+  "findings": [
+    {
+      "severity": "FAIL",
+      "kind": "text-text",
+      "page": 1,
+      "message": "Text boxes overlap by 7.5% of the smaller box",
+      "text": "17.0",
+      "text_bbox": [
+        28.733129501342773,
+        168.21412658691406,
+        43.13465881347656,
+        175.61412048339844
+      ],
+      "other_text": "15.4",
+      "other_bbox": [
+        18.545629501342773,
+        162.70631408691406,
+        32.94715881347656,
+        170.10630798339844
+      ],
+      "object_count": 1,
+      "object_indexes": []
+    }
+  ]
+}

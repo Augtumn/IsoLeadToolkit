@@ -225,6 +225,14 @@ def _place_inline_legend(
         return
 
     inside_location = app_state.legend_position
+    display_mode = app_state.legend_display_mode
+    inline_mode = display_mode is not None and str(display_mode).strip().lower() == "inline"
+    if not inside_location and inline_mode:
+        # The display mode says the legend belongs in the plot; an unset position used to be
+        # read as "hide it", so the two settings cancelled each other and nothing was drawn.
+        from core.legend_state import DEFAULT_INLINE_LEGEND_POSITION
+
+        inside_location = DEFAULT_INLINE_LEGEND_POSITION
     if not wants_inline_legend(inside_location):
         return
 
@@ -277,7 +285,14 @@ def _render_legend(
     group_col: str,
     unique_cats: list[str],
     scatters: list[Any],
+    axes: Any = None,
 ) -> None:
+    """Draw the in-plot legend into *axes* (default: the state's mirrored axes).
+
+    The legend used to be placed on ``app_state.ax`` whatever panel was being rendered, so
+    every panel's legend landed on the active one - the other windows showed none, and a
+    re-render stacked another legend on the same axes.
+    """
     try:
         handles = []
         labels = []
@@ -324,7 +339,7 @@ def _render_legend(
                 inline_labels = apply_permutation(inline_labels or [], inline_permutation)
 
         _place_inline_legend(
-            app_state.ax,
+            axes if axes is not None else app_state.ax,
             group_col,
             legend_handles,
             legend_labels,

@@ -138,7 +138,12 @@ class EmbeddingAdapter(Adapter):
 
         _df_plot, unique_cats = prepared
         _render_legend(
-            self.algorithm, context.group_col, unique_cats, list(app_state.scatter_collections)
+            self.algorithm,
+            context.group_col,
+            unique_cats,
+            list(app_state.scatter_collections),
+            # The panel being rendered, not the state's mirror of the active one.
+            axes=context.axes,
         )
 
     def decorate(self, context: RenderContext, prepared: Any) -> None:
@@ -179,7 +184,7 @@ class EmbeddingAdapter(Adapter):
             logger.warning("Failed to render marginal KDE: %s", kde_err)
 
         # The layer draws the geochemistry overlays; the view is the sequence's business.
-        _render_geo_overlays(self.algorithm)
+        _render_geo_overlays(self.algorithm, axes=context.axes)
         context.axes.tick_params()
         state_gateway.set_annotation(
             context.axes.annotate(

@@ -10,6 +10,11 @@ DEFAULT_LEGEND_FRAME_ALPHA = 0.95
 #: The docked legend sides. Only these two render the legend panel outside the plot.
 OUTSIDE_LEGEND_LOCATIONS = frozenset({"outside_left", "outside_right"})
 
+#: Where the in-plot legend goes when the display mode asks for one and no position is set.
+#: The two fields used to disagree: legend_display_mode said "inline" while legend_position
+#: was None, which the placement gate reads as "no in-plot legend", so nothing was drawn at all.
+DEFAULT_INLINE_LEGEND_POSITION = "upper left"
+
 
 def is_outside_legend_location(location: Any) -> bool:
     """True for a docked legend side (``outside_left`` / ``outside_right``)."""
@@ -45,7 +50,9 @@ class LegendState:
 
     def __init__(self) -> None:
         # In-plot legend position
-        self.legend_position: str | None = None  # 'upper left', etc. or None to hide
+        # 'upper left', etc.; None means no explicit position, and inline display mode
+        # then uses DEFAULT_INLINE_LEGEND_POSITION.
+        self.legend_position: str | None = None
         self.legend_columns = 0  # 0 means auto
         self.legend_offset: tuple[float, float] = (0.0, 0.0)  # Nudge in axes fraction
         self.legend_nudge_step = 0.02
