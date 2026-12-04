@@ -1050,5 +1050,9 @@
   "Single panel": "单图",
   "Two panels": "双联",
   "Panel A": "面板 A",
-  "Panel B": "面板 B"
+  "Panel B": "面板 B",
+  "A two-panel figure captions its panels a/b instead of a title": "双联图以 a/b 标注面板，没有标题",
+  "A two-panel figure shares one legend under the canvas": "双联图共用一条图例，固定在画布下方",
+  "A raster image has no fonts to embed.": "位图里没有字形可嵌入。",
+  "The journal's canvas, type sizes and dpi. Sizes you changed are kept.": "期刊的画布、字号与 dpi。你改过的尺寸会保留。"
 }

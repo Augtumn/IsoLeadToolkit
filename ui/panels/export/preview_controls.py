@@ -129,6 +129,9 @@ def _build_export_controls(
     idx = preset_combo.findData(str(preset_key))
     if idx >= 0:
         preset_combo.setCurrentIndex(idx)
+    preset_combo.setToolTip(
+        translate("The journal's canvas, type sizes and dpi. Sizes you changed are kept.")
+    )
     output_form.addRow(_label("Journal Preset"), preset_combo)
 
     format_combo = QComboBox()
@@ -177,7 +180,9 @@ def _build_export_controls(
     legend_form.addRow(_label("Legend in the figure"), legend_position_combo)
 
     legend_columns_spin = QSpinBox()
-    legend_columns_spin.setRange(0, 5)
+    # The shared legend of a two-panel figure measures seven or eight columns on a page-width
+    # canvas; a cap of five made the automatic layout unreachable for the user.
+    legend_columns_spin.setRange(0, 10)
     legend_columns_spin.setSpecialValueText(translate("Auto"))
     columns_now = app_state.legend_columns
     legend_columns_spin.setValue(int(columns_now) if columns_now is not None else 0)
@@ -242,6 +247,7 @@ def _build_export_controls(
         layout_combo=layout_combo,
         panel_a_combo=panel_a_combo,
         panel_b_combo=panel_b_combo,
+        layout_form=layout_form,
         dpi_slider=dpi_slider,
         dpi_spin=dpi_spin,
         format_combo=format_combo,
@@ -266,6 +272,8 @@ def _build_export_controls(
         legend_columns_spin=legend_columns_spin,
         legend_step_spin=legend_step_spin,
         nudge_buttons=nudge_buttons,
+        legend_form=legend_form,
+        legend_group=legend_group,
     )
 
 

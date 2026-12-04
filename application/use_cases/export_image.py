@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any, Iterable, Mapping
 
 from core.state.coercers import MIN_EXPORT_DPI
 
@@ -198,6 +198,46 @@ def build_image_export_profile(preset_key: str) -> dict:
 def mm_to_inch(mm_value: float) -> float:
     """Convert millimeter to inch."""
     return float(mm_value) / 25.4
+
+
+#: The size settings a journal preset owns, and the order the dialog edits them in.
+PRESET_SIZE_KEYS: tuple[str, ...] = (
+    "dpi",
+    "point_size",
+    "legend_size",
+    "legend_marker_size",
+    "label_size",
+    "title_size",
+    "tick_size",
+)
+
+
+def merged_preset_sizes(
+    defaults: Mapping[str, object],
+    touched: Iterable[str],
+    current: Mapping[str, object],
+) -> dict[str, object]:
+    """The sizes to apply when the preset changes: the new preset's, except where the user chose.
+
+    A preset describes a journal - its canvas, its type sizes, its dpi - so switching one has to
+    move those seven controls or the file stops matching the journal it claims to be for. It used
+    to move all seven unconditionally, which silently undid an adjustment made a moment earlier:
+    set the point size to 31 for a figure, pick another preset, and 31 was gone.
+
+    The rule here is the one the dialog shows: a control the user has moved belongs to the user; an
+    untouched one follows the preset. ``legend_marker_size`` has no default of its own - it follows
+    the point size - unless the user moved it too.
+    """
+    touched_keys = {str(key) for key in (touched or ())}
+    sizes: dict[str, object] = {}
+    for key in PRESET_SIZE_KEYS:
+        if key in touched_keys:
+            sizes[key] = current.get(key)
+            continue
+        follows = "point_size" if key == "legend_marker_size" else key
+        value = defaults.get(follows)
+        sizes[key] = current.get(follows) if value is None else value
+    return sizes
 
 
 def normalize_export_target(file_path: str, preferred_ext: str) -> tuple[str, str]:

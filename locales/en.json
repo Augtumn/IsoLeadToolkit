@@ -1050,5 +1050,9 @@
   "Single panel": "Single panel",
   "Two panels": "Two panels",
   "Panel A": "Panel A",
-  "Panel B": "Panel B"
+  "Panel B": "Panel B",
+  "A two-panel figure captions its panels a/b instead of a title": "A two-panel figure captions its panels a/b instead of a title",
+  "A two-panel figure shares one legend under the canvas": "A two-panel figure shares one legend under the canvas",
+  "A raster image has no fonts to embed.": "A raster image has no fonts to embed.",
+  "The journal's canvas, type sizes and dpi. Sizes you changed are kept.": "The journal's canvas, type sizes and dpi. Sizes you changed are kept."
 }
