@@ -43,6 +43,49 @@ def _lazy_import_mpltern() -> None:
         import mpltern as _mpltern
         mpltern = _mpltern
 
+def _replace_panel_axes(projection: str | None) -> Any | None:
+    """Swap the current panel's axes for one with *projection*, in the same cell of the figure.
+
+    A composed figure gives every panel a cell; a render that needs another projection has to keep
+    the cell and lose only the axes. Returns the new axes, or None when the figure cannot be
+    treated that way (nothing to replace, or matplotlib refused the projection).
+    """
+    current = app_state.ax
+    figure = app_state.fig
+    if current is None or figure is None:
+        return None
+    if projection == '3d':
+        _lazy_import_mplot3d()
+    elif projection == 'ternary':
+        _lazy_import_mpltern()
+    subplot_spec = None
+    try:
+        subplot_spec = current.get_subplotspec()
+    except Exception as err:
+        logger.warning("Could not read the panel's grid cell: %s", err)
+    box = None
+    try:
+        box = current.get_position()
+    except Exception as err:
+        logger.warning("Could not read the panel's box: %s", err)
+    try:
+        current.remove()
+    except Exception as err:
+        logger.warning("Could not remove the panel's axes: %s", err)
+        return None
+    try:
+        if subplot_spec is not None:
+            new_axes = figure.add_subplot(subplot_spec, projection=projection) if projection else figure.add_subplot(subplot_spec)
+        else:
+            new_axes = figure.add_axes(box, projection=projection) if projection else figure.add_axes(box)
+    except Exception as err:
+        logger.warning("Could not give the panel a %s axes: %s", projection or '2D', err)
+        return None
+    state_gateway.set_axis(new_axes)
+    state_gateway.set_legend_ax(None)
+    return new_axes
+
+
 def _ensure_axes(dimensions: int | str = 2, axes: Any = None) -> Any | None:
     """Ensure the figure has the correct axes dimensionality.
 
@@ -78,6 +121,12 @@ def _ensure_axes(dimensions: int | str = 2, axes: Any = None) -> Any | None:
                 return app_state.ax
         elif current_name == wanted:
             return app_state.ax
+        # Neither faded: this panel needs another projection than the axes it was given. Replace
+        # that one axes in its own grid cell - clearing the figure here deleted the other panel,
+        # which is how a 2D + 3D export came out as one full-width 3D plot.
+        replaced = _replace_panel_axes(wanted)
+        if replaced is not None:
+            return replaced
 
     if dimensions == 3:
         _lazy_import_mplot3d()
@@ -321,6 +370,4 @@ def _get_pb_columns(columns: list[str]) -> tuple[str | None, str | None, str | N
             col_208 = col
 
     return col_206, col_207, col_208
-
-
 
