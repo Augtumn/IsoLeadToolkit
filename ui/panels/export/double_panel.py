@@ -22,24 +22,47 @@ def render_double_panel(
     *,
     group_col: str,
     columns: Sequence[str] = (),
+    mode_columns: dict[str, Sequence[str]] | None = None,
     share_legend: bool = True,
+    legend_style: dict | None = None,
+    legend_spec: LegendSpec | None = None,
+    legend_marker_size: float | None = None,
 ) -> dict[str, Any]:
     """Draw *modes* side by side: one x scale when they share a quantity, one legend.
 
     Whether the panels can share an x scale is derived from what each plots, not asked of the
     caller - a shared scale between unrelated axes lines up nothing.
+
+    *mode_columns* is per panel, because 2D and 3D do not plot the same number of columns: one
+    list for both modes drew 2D from 3D's selection, and an empty one drew nothing at all.
+
+    *legend_style* is the preset's legend block, forwarded so the figure legend is typeset like
+    the rest of the file.
+
+    *legend_spec* is the export's own legend description - the dialog's position and column count.
+    Without it the spec was rebuilt from the application state, so the preview's legend controls
+    moved a legend the figure did not have.
     """
     from visualization.plotting.rendering.embedding_plot import plot_embedding
     from visualization.plotting.rendering.raw.plot2d import plot_2d_data
     from visualization.plotting.rendering.raw.plot3d import plot_3d_data
 
-    def _draw(_axes: Any, mode: str) -> None:
+    per_mode = {str(key): list(value) for key, value in (mode_columns or {}).items()}
+
+    def _columns_for(mode: str, count: int) -> list[str]:
+        chosen = per_mode.get(mode) or list(columns)
+        return [str(column) for column in chosen][:count]
+
+    def _draw(_axes: Any, mode: str) -> Any:
         if mode == "2D":
-            plot_2d_data(group_col, list(columns)[:2])
+            plot_2d_data(group_col, _columns_for("2D", 2))
         elif mode == "3D":
-            plot_3d_data(group_col, list(columns)[:3])
+            plot_3d_data(group_col, _columns_for("3D", 3))
         else:
             plot_embedding(group_col, mode)
+        # The render may have replaced the panel's axes (another projection needs another axes);
+        # returning the mirror tells the composer which axes it ended up with.
+        return app_state.ax
 
     previous_figure = app_state.fig
     previous_axes = app_state.ax
@@ -50,7 +73,9 @@ def render_double_panel(
     spec = ExportSpec(
         layout="double",
         panels=tuple(str(mode) for mode in modes),
-        legend=LegendSpec(
+        legend=legend_spec
+        if legend_spec is not None
+        else LegendSpec(
             position=app_state.legend_position,
             columns=int(app_state.legend_columns),
             offset=tuple(offset_now) if offset_now else (0.0, 0.0),
@@ -59,6 +84,19 @@ def render_double_panel(
             frame_alpha=float(app_state.legend_frame_alpha),
         ),
     )
+
+    def _snapshot_entries() -> tuple[list[Any], list[str]]:
+        """The entries the render already collected for the legend panel.
+
+        ``_place_inline_legend`` records them before it decides whether to draw inside the axes,
+        so they exist even when the in-plot legend is switched off - which is exactly the case
+        where a two-panel figure still has to carry its shared legend.
+        """
+        handles = list(app_state.legend_last_handles or ())
+        labels = [str(label) for label in (app_state.legend_last_labels or ())]
+        if len(handles) != len(labels):
+            return [], []
+        return handles, labels
 
     try:
         result = compose_panels(
@@ -70,6 +108,9 @@ def render_double_panel(
             spec=spec,
             columns=columns,
             share_legend=share_legend,
+            legend_style=legend_style,
+            fallback_legend=_snapshot_entries,
+            legend_marker_size=legend_marker_size,
         )
         return {"handles": result["handles"], "labels": result["labels"]}
     finally:

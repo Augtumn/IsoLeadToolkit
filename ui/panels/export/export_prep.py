@@ -220,7 +220,8 @@ class ExportPanelPrepMixin:
         locked_marker_map = dict(original_marker_map)
         original_marginal_axes = app_state.marginal_axes
         original_show_marginal_kde = bool(app_state.show_marginal_kde)
-        original_has_marginal_axes = bool(original_fig is not None and len(getattr(original_fig, 'axes', [])) > 1)
+        original_ternary_cols = list(app_state.selected_ternary_cols or [])
+        original_ternary_confirmed = bool(getattr(app_state, 'selected_ternary_confirmed', False))
         original_marker_size = int(app_state.plot_marker_size)
         original_font_sizes = dict(app_state.plot_font_sizes)
 
@@ -275,9 +276,21 @@ class ExportPanelPrepMixin:
                     'legend': int(legend_size_for_export) if legend_size_for_export else 8,
                 })
 
-                # Preserve visible marginal KDE when current interactive figure uses marginal axes.
-                if original_has_marginal_axes:
-                    state_gateway.set_show_marginal_kde(True)
+                # The marginal KDEs are part of the figure when the plot shows them: the strips are
+                # carved out of each panel's own box, so the file is what the screen is. What used
+                # to go wrong was the bookkeeping - the strips were recorded per figure, so in a
+                # two-panel figure the second panel's clear removed the first panel's strips and
+                # left it shrunk with nothing above it.
+
+                # A ternary panel needs three columns named on its top/left/right axes. The screen
+                # fills that selection in when it renders one; an export that skipped it drew an
+                # empty panel and said so only in the log. Restored in the finally block, so
+                # exporting never decides the screen's ternary columns.
+                drawn_modes = [str(mode) for mode in (panels or ())] or [str(app_state.render_mode)]
+                if any(mode == "Ternary" for mode in drawn_modes) and len(original_ternary_cols) != 3:
+                    ternary_fallback = list(self._resolve_3d_cols())
+                    if len(ternary_fallback) == 3:
+                        state_gateway.set_selected_ternary_columns(ternary_fallback, confirmed=False)
 
                 # The in-plot legend is drawn only for a file, so the export render marks
                 # itself: the screen keeps the legend panel and its plot area.
@@ -313,7 +326,27 @@ class ExportPanelPrepMixin:
                     pair = [str(mode) for mode in (panels or ()) if mode][:2]
                     if len(pair) < 2:
                         pair = [str(app_state.render_mode), str(app_state.render_mode)]
-                    render_double_panel(export_fig, pair, group_col=str(app_state.last_group_col))
+                    # 2D and 3D do not plot the same columns, and the composer cannot read the
+                    # selection for itself: each panel gets its own list here.
+                    pair_columns = tuple(self._resolve_2d_cols())
+                    # The legend the file carries is the one the dialog describes: its position,
+                    # its column count and its font size, not whatever the screen last used.
+                    double_legend_style = dict(profile.get('legend', {}) or {})
+                    if export_spec.legend.font_size:
+                        double_legend_style['fontsize'] = float(export_spec.legend.font_size)
+                    render_double_panel(
+                        export_fig,
+                        pair,
+                        group_col=str(app_state.last_group_col),
+                        columns=pair_columns if any(mode in ("2D", "3D") for mode in pair) else (),
+                        mode_columns={
+                            "2D": self._resolve_2d_cols(),
+                            "3D": self._resolve_3d_cols(),
+                        },
+                        legend_style=double_legend_style,
+                        legend_spec=export_spec.legend,
+                        legend_marker_size=legend_marker_size,
+                    )
                 else:
                     with for_export(export_spec):
                         render_ok = self._render_current_mode_sync(
@@ -343,6 +376,9 @@ class ExportPanelPrepMixin:
                     legend_marker_override=legend_marker_size,
                 )
                 self._attach_preview_label_state(export_fig)
+                # The figure's own size, kept on it: the preview scales the drawing and the save
+                # writes this size, so a pane resized after the render cannot shrink the file.
+                export_fig.export_inches = tuple(float(v) for v in export_fig.get_size_inches())
                 return export_fig
         finally:
             # The restore runs whatever happened above, and the wait cursor is restored even when a step of the
@@ -356,6 +392,10 @@ class ExportPanelPrepMixin:
                 state_gateway.set_palette_and_marker_map(original_palette, original_marker_map)
                 state_gateway.set_show_marginal_kde(original_show_marginal_kde)
                 state_gateway.set_marginal_axes(original_marginal_axes)
+                if list(app_state.selected_ternary_cols or []) != original_ternary_cols:
+                    state_gateway.set_selected_ternary_columns(
+                        original_ternary_cols, confirmed=original_ternary_confirmed
+                    )
                 try:
                     self._render_current_mode_sync(point_size=int(app_state.point_size))
                     # Restore the user's zoom/pan on the interactive canvas: the

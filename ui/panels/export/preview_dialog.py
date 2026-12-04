@@ -60,7 +60,7 @@ class ExportPreviewDialogMixin:
     def _on_preview_image_clicked(self):
         """Preview export result with full parameter adjustment in a separate dialog."""
         import matplotlib.pyplot as plt
-        from matplotlib.backends.backend_qt5agg import FigureCanvasQTAgg, NavigationToolbar2QT
+        from matplotlib.backends.backend_qt5agg import NavigationToolbar2QT
 
         if app_state.df_global is None or len(app_state.df_global) == 0:
             QMessageBox.warning(self, translate("Warning"), translate("No data loaded."))
@@ -174,9 +174,11 @@ class ExportPreviewDialogMixin:
 
             # ── Preview pane on the left, controls in a scrolling column on the right ──
             # Controls used to stack above the figure, so every added one squeezed the picture.
-            from ui.panels.export.preview_canvas import PreviewCanvasHost
+            from ui.panels.export.preview_canvas import PreviewCanvasHost, ScaledFigureCanvas
 
-            canvas = FigureCanvasQTAgg(preview_fig)
+            # The pane scales the drawing, not the figure: a canvas that resizes the figure would
+            # write the pane's size into the file.
+            canvas = ScaledFigureCanvas(preview_fig)
             toolbar = NavigationToolbar2QT(canvas, dialog)
             _hide_inert_subplot_action(toolbar)
             canvas_host = PreviewCanvasHost(
@@ -236,7 +238,15 @@ class ExportPreviewDialogMixin:
                 'canvas_host': canvas_host,
                 'debounce_timer': QTimer(dialog),
                 'refreshing': False,
+                #: A control moved while a refresh was drawing. The render takes seconds, and the
+                #: timer that fired during it used to be dropped without a trace: the preview kept
+                #: the previous figure and the save wrote it.
+                'refresh_pending': False,
                 'legend_spec': state_legend,
+                # Which size controls the user has moved in this dialog. A preset change adopts
+                # the new journal's sizes for the ones they have not touched and leaves the rest
+                # alone, so switching preset no longer throws away a deliberate adjustment.
+                'touched': set(),
                 'layout': 'single',
                 'panels': (
                     str(panel_a_combo.currentData() or ""),
@@ -249,6 +259,9 @@ class ExportPreviewDialogMixin:
             # ── Re-render: full figure regen via _create_export_figure ──
             def _do_refresh():
                 if state['refreshing']:
+                    # The newest change must survive the refresh that is already drawing: remember
+                    # it and run again when that one ends, instead of dropping it.
+                    state['refresh_pending'] = True
                     return
                 state['refreshing'] = True
                 try:
@@ -363,6 +376,9 @@ class ExportPreviewDialogMixin:
                     logger.warning("Preview re-render failed: %s", err)
                 finally:
                     state['refreshing'] = False
+                    if state.get('refresh_pending'):
+                        state['refresh_pending'] = False
+                        state['debounce_timer'].start()
 
             # Connect after _do_refresh is defined
             state['debounce_timer'].timeout.connect(_do_refresh)
@@ -397,6 +413,7 @@ class ExportPreviewDialogMixin:
             def _wire_pair(slider, spin, state_key):
                 def _apply_value(v):
                     state[state_key] = v
+                    state['touched'].add(state_key)
                     _schedule_refresh()
 
                 def _slider_changed(v):
@@ -420,17 +437,41 @@ class ExportPreviewDialogMixin:
             # The in-figure legend belongs to the exported figure: its position is chosen here,
             # where the preview shows the result, and it is written through the gateway so the
             # export render (which runs in the export scope) picks it up.
+            def _apply_layout_truth() -> None:
+                """Say what the chosen layout can honour, instead of offering what it cannot.
+
+                A two-panel figure carries one shared legend under the canvas and captions its
+                panels a/b rather than naming them, so the in-plot position, the nudge and the
+                title size have nothing to act on. Left live they promised effects the figure never
+                had: "not drawn" still produced a legend, and the arrows moved nothing that lasted.
+                """
+                double = str(state.get('layout', 'single')) == 'double'
+                shared_hint = translate("A two-panel figure shares one legend under the canvas")
+                title_hint = translate("A two-panel figure captions its panels a/b instead of a title")
+
+                for widget in (_controls.legend_position_combo, _controls.legend_step_spin):
+                    widget.setEnabled(not double)
+                    widget.setToolTip(shared_hint if double else "")
+                for button in _controls.nudge_buttons.values():
+                    button.setEnabled(not double)
+                    button.setToolTip(shared_hint if double else "")
+                for widget in (_controls.tit_slider, _controls.tit_spin):
+                    widget.setEnabled(not double)
+                    widget.setToolTip(title_hint if double else "")
+
             def _apply_layout(*_args) -> None:
                 state['layout'] = str(layout_combo.currentData() or "single")
                 state['panels'] = (
                     str(panel_a_combo.currentData() or ""),
                     str(panel_b_combo.currentData() or ""),
                 )
+                _apply_layout_truth()
                 _schedule_refresh()
 
             layout_combo.currentIndexChanged.connect(_apply_layout)
             panel_a_combo.currentIndexChanged.connect(_apply_layout)
             panel_b_combo.currentIndexChanged.connect(_apply_layout)
+            _apply_layout_truth()
 
             legend_position_combo = _controls.legend_position_combo
 
@@ -451,13 +492,17 @@ class ExportPreviewDialogMixin:
 
             def _nudge(dx: float, dy: float) -> None:
                 step = float(_controls.legend_step_spin.value())
-                current = app_state.legend_offset or (0.0, 0.0)
+                # The nudge belongs to this export, like the position and the columns beside it:
+                # it edits the dialog's legend spec, which the render reads and the save writes
+                # back. Writing the application's offset here nudge the screen's legend and left
+                # the spec at zero, so the saved figure disagreed with the arrows.
+                current = state['legend_spec'].offset or (0.0, 0.0)
                 try:
                     offset = (float(current[0]) + dx * step, float(current[1]) + dy * step)
                 except Exception as err:
                     logger.warning("Could not read the legend offset (%s); starting from zero", err)
                     offset = (dx * step, dy * step)
-                state_gateway.set_legend_offset(offset)
+                state['legend_spec'] = _replace_spec(state['legend_spec'], offset=offset)
                 _schedule_refresh()
 
             def _apply_nudge_step(value: float = 0.0) -> None:
@@ -487,6 +532,7 @@ class ExportPreviewDialogMixin:
             def _wire_dpi_sync():
                 def _apply_dpi(v):
                     state['params']['dpi'] = v
+                    state['touched'].add('dpi')
                     _schedule_refresh()
 
                 def _dpi_slider_changed(v):
@@ -510,7 +556,24 @@ class ExportPreviewDialogMixin:
             def _format_changed(idx):
                 ext = format_combo.itemData(idx) or 'png'
                 state['params']['image_ext'] = str(ext)
+                _apply_font_truth()
+
+            #: A raster image stores pixels, not glyphs: there is nothing to embed. The checkbox was
+            #: live for every format, so choosing PNG left a control that could not do anything.
+            _RASTER_FORMATS = {'png', 'tiff', 'jpg', 'jpeg'}
+
+            def _apply_font_truth() -> None:
+                ext = str(format_combo.currentData() or 'png').lower()
+                vector = ext not in _RASTER_FORMATS
+                embed_fonts_check.setEnabled(vector)
+                embed_fonts_check.setToolTip(
+                    translate("Embed TrueType fonts in PDF/EPS and keep SVG text editable.")
+                    if vector
+                    else translate("A raster image has no fonts to embed.")
+                )
+
             format_combo.currentIndexChanged.connect(_format_changed)
+            _apply_font_truth()
 
             def _tight_changed(checked):
                 state['params']['tight_bbox'] = bool(checked)
@@ -531,30 +594,39 @@ class ExportPreviewDialogMixin:
                 new_profile = self._image_export_profile(str(new_preset_key))
                 state['profile'] = new_profile
                 new_defaults = self._profile_default_params(new_profile)
-                legend_fs = float((new_profile.get('legend', {}) or {}).get('fontsize', 8.0))
 
-                # Reset all controls to new preset defaults
-                _block_and_set(dpi_slider, dpi_spin, new_defaults['dpi'])
-                _block_and_set(ps_slider, ps_spin, new_defaults['point_size'])
-                _block_and_set(lms_slider, lms_spin, new_defaults['point_size'])
-                _block_and_set(ls_slider, ls_spin, new_defaults['legend_size'])
-                _block_and_set(lab_slider, lab_spin, new_defaults['label_size'])
-                _block_and_set(tit_slider, tit_spin, new_defaults['title_size'])
-                _block_and_set(tck_slider, tck_spin, new_defaults['tick_size'])
+                # A preset describes a journal: its canvas, its type sizes and its dpi. The sizes the
+                # user has already adjusted are theirs - this used to reset all seven, so choosing a
+                # preset after tuning the point size silently undid the tuning. The rule itself lives
+                # in merged_preset_sizes, where it is testable; here it is only applied to widgets.
+                from application import merged_preset_sizes
 
-                # Reset state
-                state['point_size'] = new_defaults['point_size']
-                state['legend_marker_size'] = new_defaults['point_size']
-                state['legend_size'] = new_defaults['legend_size']
-                state['label_size'] = new_defaults['label_size']
-                state['title_size'] = new_defaults['title_size']
-                state['tick_size'] = new_defaults['tick_size']
-                # Only size/DPI fields follow the new preset; toggle/format
-                # choices (transparent, tight_bbox, pad, image_ext) keep the
-                # user's current values so the UI and the saved output agree.
-                for key in ('dpi', 'point_size', 'legend_size', 'label_size',
-                            'title_size', 'tick_size'):
-                    state['params'][key] = new_defaults[key]
+                controls = {
+                    'dpi': (dpi_slider, dpi_spin),
+                    'point_size': (ps_slider, ps_spin),
+                    'legend_marker_size': (lms_slider, lms_spin),
+                    'legend_size': (ls_slider, ls_spin),
+                    'label_size': (lab_slider, lab_spin),
+                    'title_size': (tit_slider, tit_spin),
+                    'tick_size': (tck_slider, tck_spin),
+                }
+                current = {'dpi': state['params'].get('dpi')}
+                for key in controls:
+                    if key != 'dpi':
+                        current[key] = state.get(key)
+                for key, value in merged_preset_sizes(
+                    new_defaults, state['touched'], current
+                ).items():
+                    if key not in controls or value is None:
+                        continue
+                    slider, spin = controls[key]
+                    _block_and_set(slider, spin, value)
+                    if key == 'dpi':
+                        state['params']['dpi'] = value
+                    else:
+                        state[key] = value
+                        if key != 'legend_marker_size':
+                            state['params'][key] = value
                 state['params']['preset_key'] = str(new_preset_key)
 
                 _schedule_refresh()
@@ -591,9 +663,25 @@ class ExportPreviewDialogMixin:
                 state['params']['embed_fonts'] = bool(embed_fonts_check.isChecked())
                 state['params']['white_background'] = bool(white_background_check.isChecked())
                 save_options = self._resolve_export_save_options(state['profile'], overrides=state['params'])
+                # A control moved a moment ago may still be waiting for the debounce, or its render
+                # may have been queued behind one that was running. The file is written from the
+                # preview figure, so that figure is brought up to date first - saving the previous
+                # state was a real way to get a file with the old settings.
+                if state.get('refresh_pending') or state['debounce_timer'].isActive():
+                    state['debounce_timer'].stop()
+                    state['refresh_pending'] = False
+                    _do_refresh()
+                figure_for_file = state['preview_fig']
+                # The pane shows the figure scaled; the file is the preset's size. Anything that
+                # resized the preview while the dialog was open is undone for the save and put
+                # back afterwards, so what is written is what the status line promised.
+                intended_inches = getattr(figure_for_file, 'export_inches', None)
+                shown_inches = tuple(float(value) for value in figure_for_file.get_size_inches())
+                if intended_inches:
+                    figure_for_file.set_size_inches(*intended_inches)
                 try:
                     self._save_export_figure(
-                        state['preview_fig'],
+                        figure_for_file,
                         file_path,
                         export_ext,
                         export_dpi=int(save_options['dpi']),
@@ -603,11 +691,6 @@ class ExportPreviewDialogMixin:
                         embed_fonts=bool(embed_fonts_check.isChecked()),
                         white_background=bool(white_background_check.isChecked()),
                     )
-                    QMessageBox.information(
-                        dialog,
-                        translate("Success"),
-                        translate("Figure exported successfully to {file}").format(file=file_path),
-                    )
                 except Exception as save_err:
                     logger.exception("Failed to save preview image: %s", save_err)
                     QMessageBox.critical(
@@ -615,6 +698,18 @@ class ExportPreviewDialogMixin:
                         translate("Error"),
                         translate("Failed to save preview image: {error}").format(error=str(save_err)),
                     )
+                    return
+                finally:
+                    if intended_inches:
+                        try:
+                            figure_for_file.set_size_inches(*shown_inches)
+                        except Exception as err:
+                            logger.warning("Could not put the preview back after saving: %s", err)
+                QMessageBox.information(
+                    dialog,
+                    translate("Success"),
+                    translate("Figure exported successfully to {file}").format(file=file_path),
+                )
 
             button_box = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Close)
             save_button = button_box.button(QDialogButtonBox.Save)

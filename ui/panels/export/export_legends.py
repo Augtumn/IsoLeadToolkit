@@ -217,30 +217,17 @@ class ExportPanelLegendMixin:
 
     @staticmethod
     def _apply_legend_marker_size_from_point(legend, point_size: float) -> None:
-        """Scale legend marker glyphs to follow plotted scatter point size."""
-        import math
+        """Scale legend marker glyphs to follow plotted scatter point size.
+
+        The mapping lives beside the shared-legend placement so the in-axes legend and the
+        two-panel figure legend cannot drift apart - one control, one meaning.
+        """
+        from visualization.plotting.multi_panel_figure import apply_legend_marker_size
 
         if legend is None:
             return
-        point_area = max(1.0, float(point_size))
-        marker_size_pt = max(2.0, math.sqrt(point_area))
-        scatter_area = point_area
         try:
             legend.set_markerscale(1.0)
         except Exception as err:
             logger.warning("_apply_legend_marker_size_from_point failed: %s", err)
-
-        handles = getattr(legend, 'legend_handles', None)
-        if handles is None:
-            handles = getattr(legend, 'legendHandles', None)
-        if not handles:
-            return
-
-        for handle in handles:
-            try:
-                if hasattr(handle, 'set_markersize'):
-                    handle.set_markersize(marker_size_pt)
-                elif hasattr(handle, 'set_sizes'):
-                    handle.set_sizes([scatter_area])
-            except Exception:
-                continue
+        apply_legend_marker_size(legend, point_size)
