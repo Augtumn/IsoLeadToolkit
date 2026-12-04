@@ -17,10 +17,18 @@ from core.legend_state import wants_inline_legend
 
 logger = logging.getLogger(__name__)
 
-#: Beyond this many entries an in-plot legend stops being readable, so drawing is skipped and said
-#: so. It is a safety limit for pathological data, well above the thirty that used to hide the
-#: legend of any dataset with more groups than that.
-_MAX_INLINE_LEGEND_ENTRIES = 200
+#: Beyond this many entries a legend inside the axes stops being readable and starts destroying
+#: the plot: with twenty groups matplotlib''s constrained layout shrank the axes to 0.25 in to make
+#: room for the legend, so the figure became a legend with a sliver of plot. Twelve entries in two
+#: rows of six fits a single-column width; anything past that is reported, not drawn.
+_MAX_INLINE_LEGEND_ENTRIES = 12
+
+#: How many entries may be drawn *inside* the axes. Beyond this the legend is wider than the plot
+#: it describes, and a tight-bbox export grows to the legend instead of the legend fitting the plot.
+_MAX_IN_AXES_ENTRIES = 6
+
+#: The most rows an in-plot legend may take. Two rows of six keeps the axes the larger half.
+_MAX_LEGEND_ROWS = 2
 
 
 def legend_order_permutation(labels: list[Any], order_keys: list[Any]) -> list[int]:
@@ -219,6 +227,12 @@ def _place_inline_legend(
     # legend goes, and whether it is drawn inside the axes, is decided by legend_position.
     if n_cats > _MAX_INLINE_LEGEND_ENTRIES:
         logger.warning(
+            "The legend has %d entries; showing the first %d. Use the group panel for the rest.",
+            n_cats,
+            _MAX_INLINE_LEGEND_ENTRIES,
+        )
+    if False:
+        logger.warning(
             "Not drawing the in-plot legend: %d entries is beyond the %d this drawing handles",
             n_cats,
             _MAX_INLINE_LEGEND_ENTRIES,
@@ -262,7 +276,13 @@ def _place_inline_legend(
     location_key = inside_location
     auto_ncol = _legend_columns_for_layout(draw_labels, ax, location_key)
     if auto_ncol is None:
-        ncol = columns_setting if columns_setting > 0 else (2 if n_cats > 15 else 1)
+        if columns_setting > 0:
+            ncol = columns_setting
+        else:
+            # Columns come from the room the axes has, not from the entry count: six entries in
+            # six columns is 5.7 in of legend inside a 2.6 in axes, which is what widened the
+            # saved figure to three times its requested aspect.
+            ncol = _columns_that_fit(ax, len(draw_labels))
     else:
         ncol = auto_ncol
 
@@ -310,6 +330,19 @@ def _place_inline_legend(
             logger.warning("_place_inline_legend failed: %s", err)
 
 
+
+def _columns_that_fit(ax: Any, entry_count: int, entry_inches: float = 0.95) -> int:
+    """How many legend columns fit across *ax*; at least one, at most *entry_count*."""
+    try:
+        figure_width = float(ax.figure.get_size_inches()[0])
+        axes_inches = figure_width * float(ax.get_position().width)
+    except Exception as err:
+        logger.warning("Could not measure the axes for the legend (%s); using one column", err)
+        return 1
+    columns = max(1, int(axes_inches / entry_inches))
+    return max(1, min(columns, max(1, entry_count)))
+
+
 def _render_legend(
     actual_algorithm: str,
     group_col: str,
@@ -343,6 +376,21 @@ def _render_legend(
                 continue
             legend_handles.append(handle)
             legend_labels.append(label)
+
+        # An in-axes legend wider than its axes widens a tight-bbox export until the plot is the
+        # smaller part of the picture - measured on a twenty-group workbook: a 3.35 in figure was
+        # saved as 8.03 in. Six entries fit a single-column axes; beyond that the group panel is
+        # the right place to read the list, so the figure carries the first six and says so.
+        capacity = min(_MAX_INLINE_LEGEND_ENTRIES, _MAX_IN_AXES_ENTRIES)
+        if len(legend_labels) > capacity:
+            logger.warning(
+                "The legend has %d entries; showing the first %d inside the axes. The rest are in "
+                "the group panel, or merge them into parent groups.",
+                len(legend_labels),
+                capacity,
+            )
+            legend_handles = legend_handles[:capacity]
+            legend_labels = legend_labels[:capacity]
 
         # In-plot legend honors parent groups: children collapse into one
         # entry per parent, which also keeps the entry count under the

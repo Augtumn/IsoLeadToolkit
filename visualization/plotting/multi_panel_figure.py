@@ -33,6 +33,21 @@ _PANEL_BOTTOM = 0.255
 _PANEL_WSPACE = 0.606
 
 
+#: Roughly how much horizontal room one legend entry needs, in inches, at 8 pt.
+#: Used to decide how many columns fit; being generous is safer than overflowing, because an
+#: overflowing legend widens a tight-bbox export into a legend with a plot beside it.
+_ENTRY_INCHES = 0.95
+
+
+def legend_capacity(available_inches: float, font_size: float = 8.0, max_rows: int = 2) -> int:
+    """How many entries fit in *available_inches*, as *max_rows* rows of as many columns."""
+    if available_inches <= 0:
+        return 1
+    per_entry = _ENTRY_INCHES * max(0.7, float(font_size) / 8.0)
+    columns = max(1, int(available_inches / per_entry))
+    return max(1, columns * max(1, max_rows))
+
+
 def build_panels(figure: Any, count: int) -> list[Any]:
     """Add *count* side-by-side axes to *figure* and return them in order."""
     if figure is None or count <= 0:
@@ -131,7 +146,27 @@ def place_shared_legend(
     """Put one legend under the panels, in a strip the layout engine reserves for it."""
     if figure is None or not handles:
         return False
-    count = max(1, min(int(columns) if columns else len(labels), 8))
+    # The shared legend may be as wide as the figure and no wider. Ten entries in two rows of five
+    # fit a double-column canvas; beyond that the stripe grows taller than the panels.
+    capacity = 10
+    if len(labels) > capacity:
+        logger.warning(
+            "The shared legend has %d entries; showing the first %d. Merge groups into parents or "
+            "trim the selection for a figure legend.",
+            len(labels),
+            capacity,
+        )
+        handles = list(handles)[:capacity]
+        labels = list(labels)[:capacity]
+    try:
+        width_inches = float(figure.get_size_inches()[0])
+    except Exception as err:
+        logger.warning("Could not read the figure width for the legend: %s", err)
+        width_inches = 6.0
+    if columns:
+        count = max(1, min(int(columns), len(labels)))
+    else:
+        count = max(1, min(int(legend_capacity(width_inches, max_rows=1)), len(labels)))
     # A figure built with explicit geometry has no layout engine and must not be given one: the
     # engine reflows the panels and undoes the margins that make each panel a single figure.
     engine = None
