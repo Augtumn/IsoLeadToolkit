@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import tempfile
 import threading
 import time
 from pathlib import Path
@@ -17,30 +18,60 @@ from typing import Any
 logger = logging.getLogger(__name__)
 
 
-#: How many times to retry a write that lost the temp file to another writer.
+#: How many times to retry a write that lost its temp file to another writer.
 _WRITE_ATTEMPTS = 5
 
+#: Directories already reported as unwritable, so the user is told once per session and not
+#: every thirty seconds by the autosave hook.
+_unwritable_reported: set[str] = set()
 
-def _temp_path(path: Path) -> Path:
-    """A temp name that cannot collide with a concurrent write.
+
+def _temp_path(path: Path, attempt: int = 0) -> Path:
+    """A temp name that cannot collide with a concurrent write *or with a previous retry*.
 
     The name used to be ``<path>.tmp``, fixed: the autosave thread and an explicit save could
-    both open it, and on Windows the second one fails with PermissionError while the first
-    still holds it - which is the traceback the user saw on a 30-second cadence.
+    both open it, and on Windows the second one fails with PermissionError. Adding the pid and
+    the thread distinguished writers but not attempts - a retry on the same thread reused the
+    name and failed identically five times, which is what the second report showed.
     """
-    return path.with_name(f"{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+    return path.with_name(
+        f"{path.name}.{os.getpid()}.{threading.get_ident()}.{attempt}.tmp"
+    )
+
+
+def _directory_writable(directory: Path) -> bool:
+    """True when a new file can be created in *directory*.
+
+    The report''s log showed the same PermissionError on five different temp names: the
+    directory itself refused new files, so retrying a different name could never help.
+    """
+    probe = directory / f".write-probe.{os.getpid()}.{threading.get_ident()}"
+    try:
+        with open(probe, "w", encoding="utf-8") as handle:
+            handle.write("probe")
+        probe.unlink()
+        return True
+    except OSError as err:
+        logger.warning("The state directory %s is not writable: %s", directory, err)
+        return False
+
+
+def _fallback_path(path: Path) -> Path:
+    """Somewhere writable to keep a payload the state directory refuses."""
+    return Path(tempfile.gettempdir()) / f"{path.name}.isotopes-fallback"
 
 
 def atomic_write_json(path: Path, data: dict[str, Any]) -> None:
     """Write *data* as JSON atomically (temp file + fsync + rename).
 
-    Retries a PermissionError on the temp file with a fresh name, and clears a read-only
-    attribute on the target once: a file left read-only (by a restore from a read-only medium)
-    used to make every save fail for the rest of the session.
+    When the destination directory refuses the temp file outright - a state folder with a
+    permission problem, which is what the report's log showed (the rename target was denied
+    too) - the payload is written to the system temp directory and the location is reported
+    once, so a session is not lost silently and the log is not flooded every autosave.
     """
     last_error: Exception | None = None
     for attempt in range(_WRITE_ATTEMPTS):
-        tmp_path = _temp_path(path)
+        tmp_path = _temp_path(path, attempt)
         try:
             with open(tmp_path, "w", encoding="utf-8") as handle:
                 json.dump(data, handle, indent=2, ensure_ascii=False)
@@ -51,20 +82,26 @@ def atomic_write_json(path: Path, data: dict[str, Any]) -> None:
         except PermissionError as err:
             last_error = err
             logger.warning(
-                "Save of %s lost its temp file to a concurrent writer (%s); retrying",
-                path, err,
+                "Save of %s was refused (%s); retrying with a fresh temp name", path, err
             )
             try:
                 if tmp_path.exists():
                     tmp_path.unlink()
             except OSError as cleanup_err:
                 logger.warning("Could not remove the temp file %s: %s", tmp_path, cleanup_err)
+            if not _directory_writable(path.parent):
+                # Retrying a different name cannot help a directory that refuses files.
+                break
             if attempt == 0 and path.exists():
-                # A read-only destination refuses the rename; clearing the flag is the fix.
+                # A read-only destination refuses the rename that publishes the temp file;
+                # clearing the flag once is the fix, and it is what makes a state folder
+                # restored from a read-only medium writable again.
                 try:
                     os.chmod(path, 0o666)
                 except OSError as chmod_err:
-                    logger.warning("Could not clear the read-only flag on %s: %s", path, chmod_err)
+                    logger.warning(
+                        "Could not clear the read-only flag on %s: %s", path, chmod_err
+                    )
             continue
         except Exception as err:
             logger.exception("Failed to write %s: %s", path, err)
@@ -74,7 +111,22 @@ def atomic_write_json(path: Path, data: dict[str, Any]) -> None:
             except OSError as cleanup_err:
                 logger.warning("Could not remove the temp file %s: %s", tmp_path, cleanup_err)
             raise
-    raise last_error if last_error is not None else OSError("could not write %s" % path)
+
+    directory = str(path.parent)
+    if directory not in _unwritable_reported:
+        _unwritable_reported.add(directory)
+        logger.error(
+            "The state directory %s refuses writes (%s); keeping the payload in %s until it "
+            "is writable again",
+            directory,
+            last_error,
+            _fallback_path(path),
+        )
+    fallback = _fallback_path(path)
+    with open(fallback, "w", encoding="utf-8") as handle:
+        json.dump(data, handle, indent=2, ensure_ascii=False)
+        handle.flush()
+        os.fsync(handle.fileno())
 
 
 def read_json_isolated(path: Path) -> dict[str, Any] | None:

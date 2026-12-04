@@ -58,3 +58,54 @@ def test_a_read_only_target_is_written_anyway(tmp_path) -> None:
     finally:
         os.chmod(target, 0o666)
 
+
+
+def test_every_retry_uses_a_new_temp_name(monkeypatch, tmp_path) -> None:
+    """A fixed name per thread made all five retries fail identically - the second report."""
+    from core.persistence import atomic
+
+    names: list[str] = []
+    real_open = open
+
+    def _open(candidate, mode="r", *args, **kwargs):
+        names.append(str(candidate))
+        if ".tmp" in str(candidate):
+            raise PermissionError(13, "denied", str(candidate))
+        return real_open(candidate, mode, *args, **kwargs)
+
+    monkeypatch.setattr("builtins.open", _open)
+    atomic._unwritable_reported.clear()
+    target = tmp_path / "params.json"
+
+    atomic.atomic_write_json(target, {"a": 1})
+
+    attempted = [name for name in names if ".tmp" in name]
+    assert len(attempted) == atomic._WRITE_ATTEMPTS
+    assert len(set(attempted)) == len(attempted), f"each attempt is a fresh name: {attempted}"
+    assert target.exists() is False, "the state directory refused it"
+
+
+def test_an_unwritable_directory_keeps_the_payload_elsewhere(monkeypatch, tmp_path, caplog) -> None:
+    """Losing the session silently is worse than writing it somewhere and saying so."""
+    from core.persistence import atomic
+
+    real_open = open
+
+    def _open(candidate, mode="r", *args, **kwargs):
+        if ".tmp" in str(candidate):
+            raise PermissionError(13, "denied", str(candidate))
+        return real_open(candidate, mode, *args, **kwargs)
+
+    monkeypatch.setattr("builtins.open", _open)
+    monkeypatch.setattr(atomic, "_fallback_path", lambda path: tmp_path / "fallback.json")
+    atomic._unwritable_reported.clear()
+
+    atomic.atomic_write_json(tmp_path / "params.json", {"a": 2})
+
+    assert json.loads((tmp_path / "fallback.json").read_text(encoding="utf-8")) == {"a": 2}
+    assert "refuses writes" in caplog.text
+
+    # Reported once: the autosave hook must not repeat it every thirty seconds.
+    caplog.clear()
+    atomic.atomic_write_json(tmp_path / "params.json", {"a": 3})
+    assert "refuses writes" not in caplog.text

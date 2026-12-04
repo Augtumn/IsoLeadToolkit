@@ -18,7 +18,7 @@ DEFAULT_INLINE_LEGEND_POSITION = "upper left"
 
 def is_outside_legend_location(location: Any) -> bool:
     """True for a docked legend side (``outside_left`` / ``outside_right``)."""
-    return str(location or "") in OUTSIDE_LEGEND_LOCATIONS
+    return str(location or "").strip().lower() in OUTSIDE_LEGEND_LOCATIONS
 
 
 def wants_docked_legend(location: Any) -> bool:
@@ -34,7 +34,9 @@ def inline_legend_location(position: Any) -> str | None:
     """
     if not position:
         return None
-    text = str(position)
+    # matplotlib's loc names are lowercase; a position persisted by an older build may be
+    # 'Upper left', and passing that through raised every time the legend was drawn.
+    text = str(position).strip().lower()
     if text.startswith("outside_"):
         return None
     return text

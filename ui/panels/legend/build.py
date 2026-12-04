@@ -98,30 +98,35 @@ class LegendBuildMixin:
         self.legend_inside_buttons = {}
         self.legend_outside_buttons = {}
 
+        # matplotlib accepts only the lowercase location names, so that is what the state
+        # stores; the readable form is the button's tooltip. Storing 'Upper left' made every
+        # inside-position button raise "'Upper left' is not a valid value for loc".
         grid_positions = [
-            (0, 0, 'Upper left', 'NW'),
-            (0, 1, 'Upper center', 'N'),
-            (0, 2, 'Upper right', 'NE'),
-            (1, 0, 'Center left', 'W'),
-            (1, 1, 'Center', 'C'),
-            (1, 2, 'Center right', 'E'),
-            (2, 0, 'Lower left', 'SW'),
-            (2, 1, 'Lower center', 'S'),
-            (2, 2, 'Lower right', 'SE'),
+            (0, 0, 'upper left', 'Upper left', 'NW'),
+            (0, 1, 'upper center', 'Upper center', 'N'),
+            (0, 2, 'upper right', 'Upper right', 'NE'),
+            (1, 0, 'center left', 'Center left', 'W'),
+            (1, 1, 'center', 'Center', 'C'),
+            (1, 2, 'center right', 'Center right', 'E'),
+            (2, 0, 'lower left', 'Lower left', 'SW'),
+            (2, 1, 'lower center', 'Lower center', 'S'),
+            (2, 2, 'lower right', 'Lower right', 'SE'),
         ]
 
-        for row, col, value, label in grid_positions:
+        for row, col, location, label_key, label in grid_positions:
             btn = QToolButton()
             btn.setText(label)
             btn.setToolTip(
                 translate("Place the legend inside the plot area: {position}.").format(
-                    position=translate(value)
+                    position=translate(label_key)
                 )
             )
             btn.setCheckable(True)
             btn.setFixedSize(40, 32)
-            btn.clicked.connect(lambda checked=False, loc=value: self._on_legend_inside_position_change(loc))
-            self.legend_inside_buttons[value] = btn
+            btn.clicked.connect(
+                lambda checked=False, loc=location: self._on_legend_inside_position_change(loc)
+            )
+            self.legend_inside_buttons[location] = btn
             position_grid.addWidget(btn, row, col)
 
         for key, text, tooltip_key, row, col, align in [

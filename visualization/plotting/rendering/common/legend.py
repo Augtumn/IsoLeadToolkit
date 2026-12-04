@@ -8,6 +8,7 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
 from core import app_state, state_gateway, translate
+from core.legend_state import inline_legend_location
 from visualization.line_styles import resolve_line_style
 
 from ...legend_model import group_legend_items, overlay_legend_items
@@ -227,8 +228,12 @@ def _place_inline_legend(
     # Where the in-plot legend sits is the legend panel's decision and nothing else: an unset
     # position means "no in-plot legend", which is how the panel hides it. Supplying a default
     # here made a legend appear that the panel could not switch off.
-    inside_location = app_state.legend_position
-    if not wants_inline_legend(inside_location):
+    #
+    # The value is normalised to matplotlib's lowercase names *before* it is used, not only
+    # before it is tested: a session saved by an older build holds 'Upper left', which is not
+    # a valid loc and raised on every draw.
+    inside_location = inline_legend_location(app_state.legend_position)
+    if not inside_location:
         return
 
     location_key = inside_location
