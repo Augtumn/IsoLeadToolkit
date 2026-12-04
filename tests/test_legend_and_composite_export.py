@@ -52,11 +52,25 @@ def _prepare(mode: str = "PB_EVOL_76") -> None:
     state_gateway.set_render_mode(mode)
 
 
-def test_an_inline_display_mode_draws_the_legend(qapp) -> None:
-    """Without a position the display mode decides; it used to be read as "hide"."""
+def test_the_legend_panel_switches_the_in_plot_legend_on(qapp) -> None:
+    """The position is the panel's decision: unset means no in-plot legend, and it is not
+    overridden - a legend the panel could not switch off is what the owner reported."""
     _prepare()
-    assert app_state.legend_display_mode == "inline"
-    assert app_state.legend_position is None
+    assert app_state.legend_position is None, "the panel starts with no in-plot legend"
+
+    figure = Figure(figsize=(5, 4), dpi=100, constrained_layout=True)
+    FigureCanvas(figure)
+    from visualization.plotting.core import _add_axes
+
+    state_gateway.set_figure_axes(figure, _add_axes(figure, "2D", 111))
+    from visualization.plotting.rendering.raw.plot2d import plot_2d_data
+
+    plot_2d_data("Site", ["206Pb/204Pb", "207Pb/204Pb"])
+    assert app_state.ax.get_legend() is None, "unset position draws nothing"
+
+    # What the legend panel does when its inside-position button is pressed.
+    state_gateway.set_legend_position("upper left")
+    plot_2d_data("Site", ["206Pb/204Pb", "207Pb/204Pb"])
 
     figure = Figure(figsize=(5, 4), dpi=100, constrained_layout=True)
     FigureCanvas(figure)
@@ -75,6 +89,9 @@ def test_an_inline_display_mode_draws_the_legend(qapp) -> None:
 def test_two_panels_each_get_their_own_legend(qapp) -> None:
     """The legend belongs to the panel being rendered, not to the state's mirror."""
     _prepare()
+    # What the legend panel does when its inside-position button is pressed.
+    state_gateway.set_render_mode("2D")
+    state_gateway.set_legend_position("upper left")
     from visualization.plotting.core import _add_axes
     from visualization.plotting.rendering.raw.plot2d import plot_2d_data
 
@@ -92,6 +109,7 @@ def test_two_panels_each_get_their_own_legend(qapp) -> None:
 
 def test_a_double_panel_shares_one_x_range_and_one_legend(qapp) -> None:
     _prepare()
+    state_gateway.set_legend_position("upper left")
     figure = Figure(figsize=(11, 4.8), dpi=100, constrained_layout=True)
     FigureCanvas(figure)
 

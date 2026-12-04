@@ -224,15 +224,10 @@ def _place_inline_legend(
         )
         return
 
+    # Where the in-plot legend sits is the legend panel's decision and nothing else: an unset
+    # position means "no in-plot legend", which is how the panel hides it. Supplying a default
+    # here made a legend appear that the panel could not switch off.
     inside_location = app_state.legend_position
-    display_mode = app_state.legend_display_mode
-    inline_mode = display_mode is not None and str(display_mode).strip().lower() == "inline"
-    if not inside_location and inline_mode:
-        # The display mode says the legend belongs in the plot; an unset position used to be
-        # read as "hide it", so the two settings cancelled each other and nothing was drawn.
-        from core.legend_state import DEFAULT_INLINE_LEGEND_POSITION
-
-        inside_location = DEFAULT_INLINE_LEGEND_POSITION
     if not wants_inline_legend(inside_location):
         return
 

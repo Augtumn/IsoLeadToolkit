@@ -10,9 +10,9 @@ DEFAULT_LEGEND_FRAME_ALPHA = 0.95
 #: The docked legend sides. Only these two render the legend panel outside the plot.
 OUTSIDE_LEGEND_LOCATIONS = frozenset({"outside_left", "outside_right"})
 
-#: Where the in-plot legend goes when the display mode asks for one and no position is set.
-#: The two fields used to disagree: legend_display_mode said "inline" while legend_position
-#: was None, which the placement gate reads as "no in-plot legend", so nothing was drawn at all.
+#: A sensible in-plot position the legend panel offers first. It is only ever applied when the
+#: panel sets it: ``legend_position = None`` means "no in-plot legend" and is not overridden,
+#: or the user could not switch the legend off from the panel.
 DEFAULT_INLINE_LEGEND_POSITION = "upper left"
 
 
