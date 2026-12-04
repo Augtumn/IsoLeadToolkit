@@ -409,17 +409,13 @@ class MainWindowSetupMixin:
             # to the same outside side a no-op (the panel stayed hidden).
             self._legend_layout_state = layout_state
 
-            self.legend_panel.setVisible(is_outside)
-            if not is_outside:
-                if self._legend_list is not None and self._legend_list is not None:
-                    self._legend_list.clear()
-                self.legend_splitter.setSizes([0, 1])
-                return
+            self.legend_panel.setVisible(True)
 
             if self.legend_splitter.orientation() != Qt.Horizontal:
                 self.legend_splitter.setOrientation(Qt.Horizontal)
-            first = self.legend_panel if location_key == "outside_left" else self.plot_container
-            second = self.plot_container if location_key == "outside_left" else self.legend_panel
+            # The panel sits on the left of the plot; there is no other side to choose.
+            first = self.legend_panel
+            second = self.plot_container
 
             if self.legend_splitter.indexOf(first) != 0:
                 self.legend_splitter.insertWidget(0, first)

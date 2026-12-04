@@ -7,9 +7,6 @@ from typing import Any, Callable
 DEFAULT_LEGEND_FRAME_ALPHA = 0.95
 
 
-#: The docked legend sides. Only these two render the legend panel outside the plot.
-OUTSIDE_LEGEND_LOCATIONS = frozenset({"outside_left", "outside_right"})
-
 #: A sensible in-plot position the legend panel offers first. It is only ever applied when the
 #: panel sets it: ``legend_position = None`` means "no in-plot legend" and is not overridden,
 #: or the user could not switch the legend off from the panel.

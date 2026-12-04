@@ -35,9 +35,9 @@ def test_a_write_copies_the_placement(restored_state) -> None:
 
 
 def test_the_placement_reaches_the_snapshot(restored_state) -> None:
-    state_gateway.set_plot_panel_legends({"1": {"legend_location": "outside right"}})
+    state_gateway.set_plot_panel_legends({"1": {"legend_position": "upper right"}})
     snapshot = app_state.state_store.snapshot()
-    assert snapshot["plot_panel_legends"] == {"1": {"legend_location": "outside right"}}
+    assert snapshot["plot_panel_legends"] == {"1": {"legend_position": "upper right"}}
 
 
 def test_a_file_with_junk_entries_is_normalised(restored_state) -> None:
@@ -46,11 +46,11 @@ def test_a_file_with_junk_entries_is_normalised(restored_state) -> None:
         "plot_panel_legends": {
             "0": {"legend_position": "lower right"},
             "bad": "not a dict",
-            3: {"legend_location": "outside left"},
+            3: {"legend_position": "upper left"},
         }
     }
     assert app_state.state_store.restore_snapshot(payload) is True
     assert app_state.plot_panel_legends == {
         "0": {"legend_position": "lower right"},
-        "3": {"legend_location": "outside left"},
+        "3": {"legend_position": "upper left"},
     }

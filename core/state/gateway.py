@@ -508,20 +508,6 @@ class AppStateGateway:
     def set_legend_position(self, position: Any) -> None:
         self._dispatch("SET_LEGEND_POSITION", position=position)
 
-    def set_legend_location(self, location: Any) -> None:
-        """Deprecated: the docked/outside legend side no longer exists; kept as a no-op."""
-        logger.debug("set_legend_location(%r) ignored: legends belong to exports", location)
-
-    def _removed_set_legend_location(self, location: Any) -> None:
-        self._dispatch("SET_LEGEND_LOCATION", location=location)
-
-    def set_legend_display_mode(self, mode: Any) -> None:
-        """Deprecated: the screen never draws a legend, so a display mode has no meaning."""
-        logger.debug("set_legend_display_mode(%r) ignored", mode)
-
-    def _removed_set_legend_display_mode(self, mode: Any) -> None:
-        self._dispatch("SET_LEGEND_DISPLAY_MODE", mode=str(mode))
-
     def set_legend_columns(self, columns: int) -> None:
         self._dispatch("SET_LEGEND_COLUMNS", columns=columns)
 
@@ -887,3 +873,4 @@ class AppStateGateway:
 
 
 state_gateway = AppStateGateway(app_state)
+

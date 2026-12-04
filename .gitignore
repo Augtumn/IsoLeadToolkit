@@ -46,3 +46,7 @@ ISOCHRON_FIX.md
 # --- 导出产物（Origin 工程 / 根目录出图，勿入库） ---
 *.opju
 /*.png
+
+# Runtime state written by the persistence fallback chain
+IsotopesAnalyse-state/
+.isotopes-state-fallback/
