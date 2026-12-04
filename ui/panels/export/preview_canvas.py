@@ -13,12 +13,52 @@ from typing import Any
 from PyQt5.QtCore import QSize, Qt
 from PyQt5.QtWidgets import QLabel, QSizePolicy, QVBoxLayout, QWidget
 
+from matplotlib.backends.backend_qt5agg import FigureCanvasQTAgg
+
 from core import translate
 
 logger = logging.getLogger(__name__)
 
 #: How much room the pane tries to leave for the controls beside it.
 _NARROWEST = 360
+
+
+class ScaledFigureCanvas(FigureCanvasQTAgg):
+    """A preview canvas that scales the drawing, not the figure.
+
+    matplotlib's Qt canvas writes the widget's size back into the figure on every resize
+    (``figure.set_size_inches(widget / dpi)``). Inside the preview that meant the figure *was* the
+    pane: an 8.03 x 2.84 in two-panel figure was written to disk at 6.03 in because the pane
+    happened to be at 75%, and the export silently lost a quarter of its resolution - the "single
+    to double lowered the dpi" report. Here the inches stay the export's and the dpi follows the
+    widget, which is what makes the pane a scaled copy of the file instead of a replacement for it.
+    """
+
+    def resizeEvent(self, event) -> None:  # noqa: N802 - Qt naming
+        # Qt's own bookkeeping only: the matplotlib canvas would resize the figure here.
+        QWidget.resizeEvent(self, event)
+        self.sync_dpi()
+
+    def sync_dpi(self) -> None:
+        """Match the drawing's dpi to this widget, leaving the figure's inches alone.
+
+        Called on resize and again after the pane swaps in a new figure: a figure that arrives
+        already at export size would otherwise be drawn at its own dpi and clipped by a widget
+        that is smaller than the image.
+        """
+        figure = self.figure
+        if figure is None:
+            return
+        inches = tuple(float(value) for value in figure.get_size_inches())
+        ratio = float(getattr(self, "device_pixel_ratio", 1.0) or 1.0)
+        width = float(self.width()) * ratio
+        try:
+            if inches[0] > 0 and width > 0:
+                figure.set_dpi(width / inches[0])
+            figure.set_size_inches(*inches)
+        except Exception as err:  # noqa: BLE001 - a preview that cannot scale is still a preview
+            logger.warning("Could not scale the preview drawing: %s", err)
+        self.draw_idle()
 
 
 class PreviewCanvasHost(QWidget):
@@ -68,6 +108,14 @@ class PreviewCanvasHost(QWidget):
         except Exception as err:
             logger.warning("Could not size the preview canvas: %s", err)
             return
+        # A resize that does not change the widget's size raises no event, and the figure the pane
+        # just swapped in would keep its export dpi - a 2409 px image in a smaller widget, clipped.
+        sync = getattr(self.canvas, "sync_dpi", None)
+        if callable(sync):
+            try:
+                sync()
+            except Exception as err:  # noqa: BLE001
+                logger.warning("Could not rescale the preview drawing: %s", err)
         self._update_status(scale)
 
     def set_export_size(self, width_px: int, height_px: int) -> None:
