@@ -36,9 +36,11 @@ class PreviewCanvasHost(QWidget):
         layout.setSpacing(2)
         layout.addWidget(toolbar)
 
-        self.canvas.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
+        # The canvas keeps the size it computed; the pane around it absorbs the rest, so a small
+        # export does not get a canvas stretched over a large empty area.
+        self.canvas.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
         self.canvas.setMinimumSize(QSize(_NARROWEST // 2, _NARROWEST // 3))
-        layout.addWidget(self.canvas, 1)
+        layout.addWidget(self.canvas, 0, Qt.AlignTop | Qt.AlignHCenter)
 
         self.status = QLabel(self)
         self.status.setProperty('translate_key', '')

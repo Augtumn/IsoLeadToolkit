@@ -143,8 +143,11 @@ class ExportPreviewDialogMixin:
             transparent_check = _controls.transparent_check
 
             # ── Output quality ─────────────────────────────────────
-            quality_row = QHBoxLayout()
-            quality_row.addWidget(QLabel(translate("Output Quality")))
+            from PyQt5.QtWidgets import QGroupBox
+
+            quality_box = QGroupBox(translate("Output Quality"))
+            quality_box.setProperty('translate_key', 'Output Quality')
+            quality_row = QHBoxLayout(quality_box)
             embed_fonts_check = QCheckBox(translate("Embed Fonts"))
             embed_fonts_check.setObjectName('preview_embed_fonts_check')
             embed_fonts_check.setChecked(bool(params.get('embed_fonts', True)))
@@ -160,8 +163,7 @@ class ExportPreviewDialogMixin:
             )
             quality_row.addWidget(white_background_check)
             quality_row.addStretch()
-            quality_panel = QWidget()
-            quality_panel.setLayout(quality_row)
+            quality_panel = quality_box
 
             # ── Preview pane on the left, controls in a scrolling column on the right ──
             # Controls used to stack above the figure, so every added one squeezed the picture.
@@ -185,12 +187,18 @@ class ExportPreviewDialogMixin:
             column_scroll = QScrollArea(dialog)
             column_scroll.setWidget(controls_column)
             column_scroll.setWidgetResizable(True)
-            column_scroll.setMinimumWidth(340)
-            column_scroll.setMaximumWidth(420)
+            column_scroll.setMinimumWidth(400)
+            column_scroll.setMaximumWidth(520)
             column_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
 
+            left_column = QWidget(dialog)
+            left_layout = QVBoxLayout(left_column)
+            left_layout.setContentsMargins(0, 0, 0, 0)
+            left_layout.addWidget(canvas_host, 0, Qt.AlignCenter)
+            left_layout.addStretch(1)
+
             body = QHBoxLayout()
-            body.addWidget(canvas_host, 1)
+            body.addWidget(left_column, 1)
             body.addWidget(column_scroll, 0)
             main_layout.addLayout(body, 1)
 

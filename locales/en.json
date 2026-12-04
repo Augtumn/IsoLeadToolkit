@@ -715,7 +715,6 @@
   "Color…": "Color…",
   "Down": "Down",
   "Mixed": "Mixed",
-  "Nudge Legend": "Nudge Legend",
   "Nudge Step": "Nudge Step",
   "Right KDE Width (%)": "Right KDE Width (%)",
   "Shape": "Shape",
@@ -1030,7 +1029,6 @@
   "Line label background colour": "Line label background colour",
   "Line label background opacity": "Line label background opacity",
   "Line label position": "Line label position",
-  "Place the legend inside the plot area: {position}.": "Place the legend inside the plot area: {position}.",
   "Unavailable": "Unavailable",
   "The session was imported but could not be saved. The reason is in the log.": "The session was imported but could not be saved. The reason is in the log.",
   "Undo": "Undo",
@@ -1043,5 +1041,8 @@
   "Group Style": "Group Style",
   "{width} x {height} px  ·  shown at {percent}%": "{width} x {height} px  ·  shown at {percent}%",
   "Point Settings…": "Point Settings…",
-  "Open the point and group appearance settings": "Open the point and group appearance settings"
+  "Open the point and group appearance settings": "Open the point and group appearance settings",
+  "Output": "Output",
+  "Marks": "Marks",
+  "Canvas": "Canvas"
 }
