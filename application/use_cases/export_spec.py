@@ -22,6 +22,10 @@ from typing import Any
 #: factor is the one that matches the single figure - shrinking both panels was the complaint.
 DOUBLE_PANEL_WIDTH_FACTOR = 2.4
 
+#: Extra height, in inches, reserved under the panels for the shared legend. The panels keep the
+#: single figure's height instead of losing a slice of it to the legend.
+DOUBLE_PANEL_LEGEND_STRIP_INCHES = 0.42
+
 
 @dataclass(frozen=True)
 class LegendSpec:

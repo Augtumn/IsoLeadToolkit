@@ -240,20 +240,25 @@ class ExportPanelPrepMixin:
                     ))
                 # A side-by-side figure is twice as wide: one preset width would squeeze two
                 # panels into the space of one.
-                from application.use_cases.export_spec import DOUBLE_PANEL_WIDTH_FACTOR
+                from application.use_cases.export_spec import (
+                    DOUBLE_PANEL_LEGEND_STRIP_INCHES,
+                    DOUBLE_PANEL_WIDTH_FACTOR,
+                )
 
+                is_double = str(layout).strip().lower() == "double"
                 figure_size = tuple(profile['figsize'])
-                if str(layout).strip().lower() == "double":
-                    # 2.2, not 2.0: at 2.0 each panel's axes came out 9% narrower than a single
-                    # figure's - the panels must keep their full plotting area.
+                if is_double:
+                    # Each panel keeps the single figure's plotting area: the width grows enough
+                    # for two of them, and the height grows by the legend strip so the shared
+                    # legend does not take a slice of the panels.
                     figure_size = (
                         float(figure_size[0]) * DOUBLE_PANEL_WIDTH_FACTOR,
-                        float(figure_size[1]),
+                        float(figure_size[1]) + DOUBLE_PANEL_LEGEND_STRIP_INCHES,
                     )
                 export_fig = Figure(
                     figsize=figure_size,
                     dpi=int(profile['dpi']),
-                    constrained_layout=True,
+                    constrained_layout=not is_double,
                 )
                 if str(layout).strip().lower() == "double":
                     # The composer builds its own panels; the single-axes path below would

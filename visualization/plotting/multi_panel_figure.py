@@ -19,11 +19,32 @@ PANEL_LETTERS = ("a", "b", "c", "d")
 SHARED_LEGEND_STRIP = 0.14
 
 
+#: Geometry of a two-panel figure, expressed so each panel is the same size as a single figure.
+#: A constrained layout would shrink both panels into one figure''s height - two single figures
+#: side by side is what a comparison figure is, so the margins are set explicitly instead.
+_PANEL_LEFT = 0.082
+_PANEL_RIGHT = 0.985
+_PANEL_TOP = 0.955
+_PANEL_BOTTOM = 0.285
+_PANEL_WSPACE = 0.62
+
+
 def build_panels(figure: Any, count: int) -> list[Any]:
     """Add *count* side-by-side axes to *figure* and return them in order."""
     if figure is None or count <= 0:
         return []
-    return [figure.add_subplot(1, count, index + 1) for index in range(count)]
+    axes = [figure.add_subplot(1, count, index + 1) for index in range(count)]
+    try:
+        figure.subplots_adjust(
+            left=_PANEL_LEFT,
+            right=_PANEL_RIGHT,
+            top=_PANEL_TOP,
+            bottom=_PANEL_BOTTOM,
+            wspace=_PANEL_WSPACE,
+        )
+    except Exception as err:
+        logger.warning("Could not set the panel geometry: %s", err)
+    return axes
 
 
 def caption_panel(axes: Any, index: int) -> None:
@@ -107,29 +128,19 @@ def place_shared_legend(
     if figure is None or not handles:
         return False
     count = max(1, min(int(columns) if columns else len(labels), 8))
-    try:
-        from .style import configure_constrained_layout
-
-        configure_constrained_layout(figure)
-    except Exception as err:
-        logger.warning("Could not restore the constrained layout: %s", err)
-    reserved = False
+    # A figure built with explicit geometry has no layout engine and must not be given one: the
+    # engine reflows the panels and undoes the margins that make each panel a single figure.
+    engine = None
     try:
         engine = figure.get_layout_engine()
-        if (
-            engine is not None
-            and hasattr(engine, "set")
-            and not type(engine).__name__.startswith("PlaceHolder")
-        ):
-            engine.set(rect=(0.0, strip, 1.0, 1.0 - strip))
-            reserved = True
     except Exception as err:
-        logger.warning("Could not reserve room for the shared legend: %s", err)
-    if not reserved:
+        logger.warning("Could not inspect the layout engine: %s", err)
+    if engine is not None and not type(engine).__name__.startswith("PlaceHolder"):
         try:
-            figure.subplots_adjust(bottom=strip + 0.02)
+            if hasattr(engine, "set"):
+                engine.set(rect=(0.0, strip, 1.0, 1.0 - strip))
         except Exception as err:
-            logger.warning("Could not leave room for the shared legend: %s", err)
+            logger.warning("Could not reserve room for the shared legend: %s", err)
     figure.legend(handles, labels, loc="lower center", bbox_to_anchor=(0.5, 0.0),
                   ncol=count, frameon=False)
     return True
