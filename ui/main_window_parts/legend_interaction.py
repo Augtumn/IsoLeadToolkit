@@ -186,8 +186,10 @@ class MainWindowLegendInteractionMixin:
         labels = app_state.legend_last_labels
         if title and handles is not None and labels is not None:
             self._update_legend_panel(title, handles, labels)
-        else:
-            self._apply_legend_z_order()
+        # Without a recorded legend there is nothing to rebuild from the new order, and calling
+        # _apply_legend_z_order here is not a harmless fallback: it reads the row order off the list
+        # widget, which at drop time is still the old one, and writes it back over the order this
+        # handler just set - a dropped row reverted itself. The next render reads the new order.
         return True
 
     def _show_legend_context_menu(self, pos):
