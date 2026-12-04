@@ -90,6 +90,7 @@ class ExportPreviewDialogMixin:
                 label_size_for_export,
                 title_size_for_export,
                 tick_size_for_export,
+                legend_spec=state_legend,
             )
             preview_width_px = int(round(float(profile['figsize'][0]) * float(profile['dpi'])))
             preview_height_px = int(round(float(profile['figsize'][1]) * float(profile['dpi'])))
@@ -158,6 +159,24 @@ class ExportPreviewDialogMixin:
             main_preview_ax = preview_fig.axes[0] if preview_fig.axes else None
 
             # ── State references for closures ──────────────────────
+            # The legend of the figure being exported lives here while the dialog is open: the
+            # controls edit this, and the application state is only written when the file is
+            # saved, as the value to start from next time.
+            from dataclasses import replace as _replace_spec
+
+            from application.use_cases.export_spec import LegendSpec
+
+            _offset_now = app_state.legend_offset
+            state_legend = LegendSpec(
+                position=app_state.legend_position,
+                columns=int(app_state.legend_columns),
+                offset=tuple(_offset_now) if _offset_now else (0.0, 0.0),
+                nudge_step=float(app_state.legend_nudge_step),
+                font_size=float(legend_size_for_export),
+                frame_on=bool(app_state.legend_frame_on),
+                frame_alpha=float(app_state.legend_frame_alpha),
+            )
+
             state = {
                 'preview_fig': preview_fig,
                 'canvas': canvas,
@@ -175,6 +194,7 @@ class ExportPreviewDialogMixin:
                 'canvas_callbacks': [],
                 'debounce_timer': QTimer(dialog),
                 'refreshing': False,
+                'legend_spec': state_legend,
             }
             state['debounce_timer'].setSingleShot(True)
             state['debounce_timer'].setInterval(_PREVIEW_DEBOUNCE_MS)
@@ -222,6 +242,7 @@ class ExportPreviewDialogMixin:
                         state['title_size'],
                         state['tick_size'],
                         legend_marker_size=state['legend_marker_size'],
+                        legend_spec=state['legend_spec'],
                     )
                     state['preview_fig'] = new_fig
                     new_ax = new_fig.axes[0] if new_fig.axes else None
@@ -341,14 +362,16 @@ class ExportPreviewDialogMixin:
             legend_position_combo = _controls.legend_position_combo
 
             def _apply_legend_position(_index: int = 0) -> None:
-                location = str(legend_position_combo.currentData() or "")
-                state_gateway.set_legend_position(location or None)
+                value = legend_position_combo.currentData()
+                state['legend_spec'] = _replace_spec(
+                    state['legend_spec'], position=str(value) if value else None
+                )
                 _schedule_refresh()
 
             legend_position_combo.currentIndexChanged.connect(_apply_legend_position)
 
             def _apply_legend_columns(value: int = 0) -> None:
-                state_gateway.set_legend_columns(int(value))
+                state['legend_spec'] = _replace_spec(state['legend_spec'], columns=int(value))
                 _schedule_refresh()
 
             _controls.legend_columns_spin.valueChanged.connect(_apply_legend_columns)
@@ -363,6 +386,14 @@ class ExportPreviewDialogMixin:
                     offset = (dx * step, dy * step)
                 state_gateway.set_legend_offset(offset)
                 _schedule_refresh()
+
+            def _apply_nudge_step(value: float = 0.0) -> None:
+                state['legend_spec'] = _replace_spec(
+                    state['legend_spec'], nudge_step=float(value)
+                )
+                _schedule_refresh()
+
+            _controls.legend_step_spin.valueChanged.connect(_apply_nudge_step)
 
             for _key, (_dx, _dy) in (
                 ("up", (0.0, 1.0)), ("down", (0.0, -1.0)),
@@ -475,6 +506,14 @@ class ExportPreviewDialogMixin:
                 )
                 if not file_path:
                     return
+                # The legend settings of this export become the values to start from next time.
+                # They are written now - not while the controls move - so closing the dialog
+                # without saving leaves the application as it was.
+                legend_used = state['legend_spec']
+                state_gateway.set_legend_position(legend_used.position)
+                state_gateway.set_legend_columns(int(legend_used.columns))
+                state_gateway.set_legend_offset(tuple(legend_used.offset))
+                state_gateway.set_legend_nudge_step(float(legend_used.nudge_step))
                 file_path, export_ext = self._normalize_export_target(file_path, str(state['params'].get('image_ext', 'png')))
                 state['params']['embed_fonts'] = bool(embed_fonts_check.isChecked())
                 state['params']['white_background'] = bool(white_background_check.isChecked())

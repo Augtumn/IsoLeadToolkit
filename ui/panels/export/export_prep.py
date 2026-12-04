@@ -198,6 +198,7 @@ class ExportPanelPrepMixin:
         title_size_for_export: int | None = None,
         tick_size_for_export: int | None = None,
         legend_marker_size: int | None = None,
+        legend_spec: "object | None" = None,
     ):
         """Create an offscreen figure rendered with current mode and export profile."""
         import matplotlib.pyplot as plt
@@ -270,7 +271,9 @@ class ExportPanelPrepMixin:
                         "figsize": (float(profile['figsize'][0]), float(profile['figsize'][1])),
                         "point_size": point_size_for_export,
                     },
-                    LegendSpec(
+                    legend_spec
+                    if legend_spec is not None
+                    else LegendSpec(
                         position=app_state.legend_position,
                         columns=int(app_state.legend_columns),
                         offset=tuple(legend_offset) if legend_offset else (0.0, 0.0),
