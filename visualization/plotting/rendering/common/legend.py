@@ -227,37 +227,56 @@ def _place_inline_legend(
 
     # The in-plot legend is for the file, not for the screen: the legend panel is the screen's
     # legend (interactive, scrollable, free of plot area) and an exported figure has no panel.
-    from ..export_scope import in_export_render
+    from ..export_scope import current_export_spec, in_export_render
 
     if not in_export_render():
         return
 
-    # Where it sits is the legend panel's decision: an unset position means no legend at all.
-    # Annotated for the reader who wonders why a screen render never reaches this line.
-    #
-    # The value is normalised to matplotlib's lowercase names *before* it is used, not only
-    # before it is tested: a session saved by an older build holds 'Upper left', which is not
-    # a valid loc and raised on every draw.
-    inside_location = inline_legend_location(app_state.legend_position)
+    # The legend of an exported figure is described by the export's own spec, so one figure's
+    # position, columns and nudge never have to become the application's. A render that marks
+    # itself an export without a spec - an older call site - falls back to the state, which is
+    # where these values used to live for everything.
+    spec = current_export_spec()
+    legend_spec = getattr(spec, "legend", None)
+    if legend_spec is not None:
+        inside_location = legend_spec.normalized_position()
+        columns_setting = int(legend_spec.columns or 0)
+        offset = legend_spec.offset
+        frame_on = bool(legend_spec.frame_on)
+        frame_alpha = float(legend_spec.frame_alpha)
+        font_size = legend_spec.font_size
+    else:
+        # Normalised before use, not only before testing: a session saved by an older build
+        # holds 'Upper left', which is not a valid loc and raised on every draw.
+        inside_location = inline_legend_location(app_state.legend_position)
+        _columns = app_state.legend_columns
+        columns_setting = int(_columns) if _columns is not None else 0
+        offset = app_state.legend_offset
+        frame_on = bool(app_state.legend_frame_on)
+        frame_alpha = float(app_state.legend_frame_alpha)
+        font_size = None
+
     if not inside_location:
         return
 
     location_key = inside_location
     auto_ncol = _legend_columns_for_layout(draw_labels, ax, location_key)
     if auto_ncol is None:
-        ncol = app_state.legend_columns if app_state.legend_columns > 0 else (2 if n_cats > 15 else 1)
+        ncol = columns_setting if columns_setting > 0 else (2 if n_cats > 15 else 1)
     else:
         ncol = auto_ncol
 
     legend_kwargs = {
         'title': group_col,
-        'frameon': True,
+        'frameon': frame_on,
         'fancybox': True,
         'ncol': ncol,
     }
+    if font_size:
+        legend_kwargs['fontsize'] = float(font_size)
 
     loc, bbox, mode, borderaxespad = _legend_layout_config(
-        ax, show_marginal_kde=show_marginal_kde, location_key=location_key,
+        ax, show_marginal_kde=show_marginal_kde, location_key=location_key, offset=offset,
     )
     legend_kwargs['loc'] = loc
     legend_kwargs['bbox_to_anchor'] = bbox if bbox else None
@@ -275,6 +294,11 @@ def _place_inline_legend(
             logger.warning("_place_inline_legend failed: %s", err)
 
     _style_legend(legend, show_marginal_kde=show_marginal_kde, location_key=location_key)
+    if legend is not None and legend_spec is not None:
+        try:
+            legend.get_frame().set_alpha(frame_alpha)
+        except Exception as err:
+            logger.warning("Could not apply the export legend's frame alpha: %s", err)
 
     # Only map patch->scatter when the entry order is untouched; parent
     # merging reorders entries so a zip would map wrongly.

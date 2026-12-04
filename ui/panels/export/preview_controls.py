@@ -133,7 +133,8 @@ class ExportPreviewControlsMixin:
             ("lower right", "Lower right"),
         ):
             legend_position_combo.addItem(translate(_label_key), _location)
-        current_position = str(app_state.legend_position or "").strip().lower()
+        _position_now = app_state.legend_position
+        current_position = str(_position_now).strip().lower() if _position_now else ""
         position_index = legend_position_combo.findData(current_position)
         legend_position_combo.setCurrentIndex(position_index if position_index >= 0 else 0)
         legend_position_combo.setToolTip(
@@ -150,7 +151,8 @@ class ExportPreviewControlsMixin:
         legend_columns_spin = QSpinBox()
         legend_columns_spin.setRange(0, 5)
         legend_columns_spin.setSpecialValueText(translate("Auto"))
-        legend_columns_spin.setValue(int(app_state.legend_columns or 0))
+        _columns_now = app_state.legend_columns
+        legend_columns_spin.setValue(int(_columns_now) if _columns_now is not None else 0)
         legend_columns_spin.setKeyboardTracking(False)
         row5.addWidget(legend_columns_spin)
 

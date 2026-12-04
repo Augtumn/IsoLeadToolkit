@@ -23,14 +23,19 @@ def _legend_layout_config(
     ax: Any | None = None,
     show_marginal_kde: bool = False,
     location_key: str | None = None,
+    offset: tuple[float, float] | None = None,
 ) -> tuple[Any, tuple[float, float] | None, None, None]:
-    """Resolve in-plot legend location, bbox, and layout options."""
+    """Resolve in-plot legend location, bbox, and layout options.
+
+    *offset* comes from the export spec when a render is for a file, so one export's nudge does
+    not have to be written into the application state to take effect.
+    """
     loc = location_key if location_key else app_state.legend_position
     if not loc:
         return 'best', None, None, None
     if isinstance(loc, str) and not wants_inline_legend(loc):
         return 'best', None, None, None
-    offsets = app_state.legend_offset or (0.0, 0.0)
+    offsets = offset if offset is not None else (app_state.legend_offset or (0.0, 0.0))
     try:
         dx, dy = float(offsets[0]), float(offsets[1])
     except Exception:

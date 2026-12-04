@@ -256,9 +256,31 @@ class ExportPanelPrepMixin:
 
                 # The in-plot legend is drawn only for a file, so the export render marks
                 # itself: the screen keeps the legend panel and its plot area.
+                from application.use_cases.export_spec import LegendSpec, spec_from_params
                 from visualization.plotting.rendering.export_scope import for_export
 
-                with for_export():
+                # The spec is built at the boundary from what the dialog already holds; the
+                # renderer then reads the export's own parameters instead of the application's.
+                legend_offset = app_state.legend_offset
+                # Only what the renderer reads: the save-path options (padding, trim, transparent)
+                # stay in the dialog's own dict, which is what the save call already takes.
+                export_spec = spec_from_params(
+                    {
+                        "dpi": int(profile['dpi']),
+                        "figsize": (float(profile['figsize'][0]), float(profile['figsize'][1])),
+                        "point_size": point_size_for_export,
+                    },
+                    LegendSpec(
+                        position=app_state.legend_position,
+                        columns=int(app_state.legend_columns),
+                        offset=tuple(legend_offset) if legend_offset else (0.0, 0.0),
+                        nudge_step=float(app_state.legend_nudge_step),
+                        font_size=legend_size_for_export,
+                        frame_on=bool(app_state.legend_frame_on),
+                        frame_alpha=float(app_state.legend_frame_alpha),
+                    ),
+                )
+                with for_export(export_spec):
                     render_ok = self._render_current_mode_sync(point_size=point_size_for_export)
                 if not render_ok:
                     raise RuntimeError("Failed to render export figure.")
