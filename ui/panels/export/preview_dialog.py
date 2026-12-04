@@ -309,15 +309,12 @@ class ExportPreviewDialogMixin:
                     # preview DPI so huge requested values do not allocate a
                     # multi-thousand-pixel canvas widget). A double panel is twice as wide,
                     # so the pane has to know the real size or it reports the single one.
-                    from application.use_cases.export_spec import DOUBLE_PANEL_WIDTH_FACTOR
-
-                    width_factor = (
-                        DOUBLE_PANEL_WIDTH_FACTOR
-                        if str(state.get('layout', 'single')) == 'double'
-                        else 1.0
-                    )
-                    new_w = int(round(float(effective_profile['figsize'][0]) * width_factor * preview_dpi))
-                    new_h = int(round(float(effective_profile['figsize'][1]) * preview_dpi))
+                    # Read the size off the figure that was just built: the builder is the only
+                    # place that knows how wide a double panel is, and recomputing it here is how
+                    # the status line came to disagree with the file.
+                    figure_inches = new_fig.get_size_inches()
+                    new_w = int(round(float(figure_inches[0]) * preview_dpi))
+                    new_h = int(round(float(figure_inches[1]) * preview_dpi))
                     state['canvas'].figure = new_fig
                     # Keep the reverse reference so code reaching the canvas
                     # through the figure (draw paths) does not hit None.

@@ -240,20 +240,16 @@ class ExportPanelPrepMixin:
                     ))
                 # A side-by-side figure is twice as wide: one preset width would squeeze two
                 # panels into the space of one.
-                from application.use_cases.export_spec import (
-                    DOUBLE_PANEL_LEGEND_STRIP_INCHES,
-                    DOUBLE_PANEL_WIDTH_FACTOR,
-                )
+                from application.use_cases.export_spec import DOUBLE_PANEL_WIDTH_FACTOR
 
                 is_double = str(layout).strip().lower() == "double"
                 figure_size = tuple(profile['figsize'])
                 if is_double:
-                    # Each panel keeps the single figure's plotting area: the width grows enough
-                    # for two of them, and the height grows by the legend strip so the shared
-                    # legend does not take a slice of the panels.
+                    # Width doubles, height does not: the panels keep the single figure's plotting
+                    # area and the shared legend sits in the figure's own bottom margin.
                     figure_size = (
                         float(figure_size[0]) * DOUBLE_PANEL_WIDTH_FACTOR,
-                        float(figure_size[1]) + DOUBLE_PANEL_LEGEND_STRIP_INCHES,
+                        float(figure_size[1]),
                     )
                 export_fig = Figure(
                     figsize=figure_size,

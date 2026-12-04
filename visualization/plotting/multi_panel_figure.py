@@ -19,14 +19,18 @@ PANEL_LETTERS = ("a", "b", "c", "d")
 SHARED_LEGEND_STRIP = 0.14
 
 
-#: Geometry of a two-panel figure, expressed so each panel is the same size as a single figure.
-#: A constrained layout would shrink both panels into one figure''s height - two single figures
-#: side by side is what a comparison figure is, so the margins are set explicitly instead.
-_PANEL_LEFT = 0.082
-_PANEL_RIGHT = 0.985
-_PANEL_TOP = 0.955
-_PANEL_BOTTOM = 0.285
-_PANEL_WSPACE = 0.62
+#: Geometry of a two-panel figure: each panel gets exactly the box a single figure gives its axes,
+#: and the shared legend lives in the bottom margin the single figure already has (0.469 in of
+#: 2.41 - room for it), so the figure''s height does not change.
+#:
+#: Measured from the single figure: axes x0=0.148 y0=0.195 w=0.840 h=0.788 of a 3.35x2.41 in
+#: canvas. Halving the width per panel and doubling the canvas: left 0.074, each axes 0.350 wide,
+#: and wspace 0.606 for the gap that panel b''s y label needs.
+_PANEL_LEFT = 0.074
+_PANEL_RIGHT = 0.986
+_PANEL_TOP = 0.995
+_PANEL_BOTTOM = 0.255
+_PANEL_WSPACE = 0.606
 
 
 def build_panels(figure: Any, count: int) -> list[Any]:
@@ -141,6 +145,15 @@ def place_shared_legend(
                 engine.set(rect=(0.0, strip, 1.0, 1.0 - strip))
         except Exception as err:
             logger.warning("Could not reserve room for the shared legend: %s", err)
-    figure.legend(handles, labels, loc="lower center", bbox_to_anchor=(0.5, 0.0),
-                  ncol=count, frameon=False)
+    figure.legend(
+        handles,
+        labels,
+        loc="lower center",
+        bbox_to_anchor=(0.5, 0.005),
+        ncol=count,
+        frameon=False,
+        borderaxespad=0.0,
+        handletextpad=0.6,
+        columnspacing=1.4,
+    )
     return True
