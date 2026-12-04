@@ -211,6 +211,12 @@ class ExportPreviewDialogMixin:
 
             main_preview_ax = preview_fig.axes[0] if preview_fig.axes else None
 
+            # The layout controls are read when the state dict below is built, so they are taken
+            # from the controls here - not in the wiring block further down.
+            layout_combo = _controls.layout_combo
+            panel_a_combo = _controls.panel_a_combo
+            panel_b_combo = _controls.panel_b_combo
+
             # ── State references for closures ──────────────────────
             state = {
                 'preview_fig': preview_fig,
@@ -401,10 +407,6 @@ class ExportPreviewDialogMixin:
             # The in-figure legend belongs to the exported figure: its position is chosen here,
             # where the preview shows the result, and it is written through the gateway so the
             # export render (which runs in the export scope) picks it up.
-            layout_combo = _controls.layout_combo
-            panel_a_combo = _controls.panel_a_combo
-            panel_b_combo = _controls.panel_b_combo
-
             def _apply_layout(*_args) -> None:
                 state['layout'] = str(layout_combo.currentData() or "single")
                 state['panels'] = (
