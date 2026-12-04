@@ -82,6 +82,24 @@ class ExportPreviewDialogMixin:
         tick_size_for_export = int(round(legend_fontsize - 0.5))
         image_ext = str(params.get('image_ext', 'png'))
 
+        # The legend of the figure being exported lives here while the dialog is open: the
+        # controls edit this, and the application state is only written when the file is
+        # saved, as the value to start from next time.
+        from dataclasses import replace as _replace_spec
+
+        from application.use_cases.export_spec import LegendSpec
+
+        _offset_now = app_state.legend_offset
+        state_legend = LegendSpec(
+            position=app_state.legend_position,
+            columns=int(app_state.legend_columns),
+            offset=tuple(_offset_now) if _offset_now else (0.0, 0.0),
+            nudge_step=float(app_state.legend_nudge_step),
+            font_size=float(legend_size_for_export),
+            frame_on=bool(app_state.legend_frame_on),
+            frame_alpha=float(app_state.legend_frame_alpha),
+        )
+
         try:
             preview_fig = self._create_export_figure(
                 profile,
@@ -159,24 +177,6 @@ class ExportPreviewDialogMixin:
             main_preview_ax = preview_fig.axes[0] if preview_fig.axes else None
 
             # ── State references for closures ──────────────────────
-            # The legend of the figure being exported lives here while the dialog is open: the
-            # controls edit this, and the application state is only written when the file is
-            # saved, as the value to start from next time.
-            from dataclasses import replace as _replace_spec
-
-            from application.use_cases.export_spec import LegendSpec
-
-            _offset_now = app_state.legend_offset
-            state_legend = LegendSpec(
-                position=app_state.legend_position,
-                columns=int(app_state.legend_columns),
-                offset=tuple(_offset_now) if _offset_now else (0.0, 0.0),
-                nudge_step=float(app_state.legend_nudge_step),
-                font_size=float(legend_size_for_export),
-                frame_on=bool(app_state.legend_frame_on),
-                frame_alpha=float(app_state.legend_frame_alpha),
-            )
-
             state = {
                 'preview_fig': preview_fig,
                 'canvas': canvas,

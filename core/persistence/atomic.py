@@ -56,20 +56,33 @@ def _directory_writable(directory: Path) -> bool:
         return False
 
 
-def _fallback_path(path: Path) -> Path:
-    """Somewhere writable *and persistent* to keep a payload the state directory refuses.
+def _fallback_candidates(path: Path) -> list[Path]:
+    """Places worth trying when the state directory refuses writes, best first.
 
-    The system temp directory would be swept, which loses the session just as surely as not
-    writing it; the per-user application data directory survives.
+    Each is probed with a real file: a directory that exists is not a directory that accepts
+    writes - the report's log showed a fallback folder that had been created and still refused.
     """
-    base = os.environ.get("LOCALAPPDATA") or os.environ.get("APPDATA") or tempfile.gettempdir()
-    folder = Path(base) / "IsotopesAnalyse" / "state-fallback"
+    candidates: list[Path] = []
+    base = os.environ.get("LOCALAPPDATA") or os.environ.get("APPDATA")
+    if base:
+        candidates.append(Path(base) / "IsotopesAnalyse" / "state-fallback")
+    candidates.append(Path(tempfile.gettempdir()) / "IsotopesAnalyse-state")
+    candidates.append(Path.cwd() / ".isotopes-state-fallback")
+    return [folder / path.name for folder in candidates]
+
+
+def _writable(target: Path) -> bool:
+    """True when *target*'s folder accepts a new file and one can be written there."""
     try:
-        folder.mkdir(parents=True, exist_ok=True)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        probe = target.parent / f".probe.{os.getpid()}.{threading.get_ident()}"
+        with open(probe, "w", encoding="utf-8") as handle:
+            handle.write("probe")
+        probe.unlink()
+        return True
     except OSError as err:
-        logger.warning("Could not create the fallback state folder %s: %s", folder, err)
-        return Path(tempfile.gettempdir()) / f"{path.name}.isotopes-fallback"
-    return folder / path.name
+        logger.warning("Not a writable destination: %s (%s)", target.parent, err)
+        return False
 
 
 def atomic_write_json(path: Path, data: dict[str, Any]) -> None:
@@ -132,24 +145,38 @@ def atomic_write_json(path: Path, data: dict[str, Any]) -> None:
     if directory not in _unwritable_reported:
         _unwritable_reported.add(directory)
         logger.error(
-            "The state directory %s refuses writes (%s); keeping the payload in %s until it "
-            "is writable again",
+            "The state directory %s refuses writes (%s); keeping the payload elsewhere",
             directory,
             last_error,
-            _fallback_path(path),
         )
-    fallback = _fallback_path(path)
-    with open(fallback, "w", encoding="utf-8") as handle:
-        json.dump(data, handle, indent=2, ensure_ascii=False)
-        handle.flush()
-        os.fsync(handle.fileno())
+
+    for candidate in _fallback_candidates(path):
+        if not _writable(candidate):
+            continue
+        try:
+            with open(candidate, "w", encoding="utf-8") as handle:
+                json.dump(data, handle, indent=2, ensure_ascii=False)
+                handle.flush()
+                os.fsync(handle.fileno())
+            if str(candidate) not in _unwritable_reported:
+                _unwritable_reported.add(str(candidate))
+                logger.error(
+                    "State is being kept in %s until %s is writable again", candidate, directory
+                )
+            return
+        except OSError as err:
+            logger.warning("Could not write the fallback copy %s: %s", candidate, err)
+
+    logger.error(
+        "No writable location for %s; this session's state is not being saved", path.name
+    )
 
 
 def read_json_isolated(path: Path) -> dict[str, Any] | None:
     """Read JSON; on failure isolate the file and return None.
 
-    A corrupt file is renamed to ``<stem>.corrupt-<timestamp><suffix>`` so
-    user data is never silently destroyed and the problem stays visible.
+    A corrupt file is renamed to ``<stem>.corrupt-<timestamp><suffix>`` so user data is never
+    silently destroyed and the problem stays visible.
     """
     if not path.exists():
         return None

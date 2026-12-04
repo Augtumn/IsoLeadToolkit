@@ -97,7 +97,11 @@ def test_an_unwritable_directory_keeps_the_payload_elsewhere(monkeypatch, tmp_pa
         return real_open(candidate, mode, *args, **kwargs)
 
     monkeypatch.setattr("builtins.open", _open)
-    monkeypatch.setattr(atomic, "_fallback_path", lambda path: tmp_path / "fallback.json")
+    # The chain of candidate folders, reduced to the one this test allows.
+    monkeypatch.setattr(
+        atomic, "_fallback_candidates", lambda path: [tmp_path / "fallback.json"]
+    )
+    monkeypatch.setattr(atomic, "_writable", lambda target: True)
     atomic._unwritable_reported.clear()
 
     atomic.atomic_write_json(tmp_path / "params.json", {"a": 2})
