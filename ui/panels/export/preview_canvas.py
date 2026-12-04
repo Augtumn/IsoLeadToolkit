@@ -76,6 +76,28 @@ class PreviewCanvasHost(QWidget):
         self._height_px = max(1, int(height_px))
         self._fit()
 
+    def grow_window_to_fit(self, dialog: Any, reserved: int = 520, floor: float = 0.8) -> bool:
+        """Widen *dialog* so the export is legible, rather than shrinking it to fit.
+
+        A double panel is twice as wide; fitting it into a single-panel window made every panel
+        look half-size. If the window can be widened - the screen allows it - it is, and only a
+        figure larger than the screen is scaled down.
+        """
+        if dialog is None:
+            return False
+        try:
+            screen = dialog.screen().availableGeometry() if dialog.screen() else None
+            limit = screen.width() - 80 if screen is not None else 1920
+            wanted = int(self._width_px * floor) + int(reserved)
+            if wanted <= dialog.width() or dialog.width() >= limit:
+                return False
+            dialog.resize(min(wanted, limit), dialog.height())
+            self._fit()
+            return True
+        except Exception as err:
+            logger.warning("Could not widen the preview window: %s", err)
+            return False
+
     def replace_toolbar(self, toolbar: Any) -> None:
         """Swap the toolbar in place, keeping its position above the canvas."""
         layout = self.layout()

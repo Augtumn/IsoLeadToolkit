@@ -240,9 +240,16 @@ class ExportPanelPrepMixin:
                     ))
                 # A side-by-side figure is twice as wide: one preset width would squeeze two
                 # panels into the space of one.
+                from application.use_cases.export_spec import DOUBLE_PANEL_WIDTH_FACTOR
+
                 figure_size = tuple(profile['figsize'])
                 if str(layout).strip().lower() == "double":
-                    figure_size = (float(figure_size[0]) * 2.0, float(figure_size[1]))
+                    # 2.2, not 2.0: at 2.0 each panel's axes came out 9% narrower than a single
+                    # figure's - the panels must keep their full plotting area.
+                    figure_size = (
+                        float(figure_size[0]) * DOUBLE_PANEL_WIDTH_FACTOR,
+                        float(figure_size[1]),
+                    )
                 export_fig = Figure(
                     figsize=figure_size,
                     dpi=int(profile['dpi']),

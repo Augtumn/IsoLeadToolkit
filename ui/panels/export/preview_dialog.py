@@ -309,7 +309,13 @@ class ExportPreviewDialogMixin:
                     # preview DPI so huge requested values do not allocate a
                     # multi-thousand-pixel canvas widget). A double panel is twice as wide,
                     # so the pane has to know the real size or it reports the single one.
-                    width_factor = 2.0 if str(state.get('layout', 'single')) == 'double' else 1.0
+                    from application.use_cases.export_spec import DOUBLE_PANEL_WIDTH_FACTOR
+
+                    width_factor = (
+                        DOUBLE_PANEL_WIDTH_FACTOR
+                        if str(state.get('layout', 'single')) == 'double'
+                        else 1.0
+                    )
                     new_w = int(round(float(effective_profile['figsize'][0]) * width_factor * preview_dpi))
                     new_h = int(round(float(effective_profile['figsize'][1]) * preview_dpi))
                     state['canvas'].figure = new_fig
@@ -322,6 +328,9 @@ class ExportPreviewDialogMixin:
                     host = state.get('canvas_host')
                     if host is not None:
                         host.set_export_size(new_w, new_h)
+                        # A double panel is twice as wide: widen the window so both panels stay
+                        # readable instead of being displayed at half size.
+                        host.grow_window_to_fit(dialog)
                     else:
                         state['canvas'].setFixedSize(new_w, new_h)
 

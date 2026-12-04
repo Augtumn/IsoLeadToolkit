@@ -15,6 +15,14 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 
+#: How much wider a two-panel figure is than the preset's single-panel width.
+#: Measured on the real export path, not estimated: for a Science single column the single figure's
+#: axes is 2.81 in wide, and a two-panel figure gives each panel 2.60 in at 2.2, 2.83 in at 2.4 and
+#: 3.07 in at 2.6. A side-by-side figure exists so each projection keeps its own full plot, so the
+#: factor is the one that matches the single figure - shrinking both panels was the complaint.
+DOUBLE_PANEL_WIDTH_FACTOR = 2.4
+
+
 @dataclass(frozen=True)
 class LegendSpec:
     """How the legend of an exported figure looks.
