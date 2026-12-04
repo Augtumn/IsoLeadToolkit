@@ -57,8 +57,19 @@ def _directory_writable(directory: Path) -> bool:
 
 
 def _fallback_path(path: Path) -> Path:
-    """Somewhere writable to keep a payload the state directory refuses."""
-    return Path(tempfile.gettempdir()) / f"{path.name}.isotopes-fallback"
+    """Somewhere writable *and persistent* to keep a payload the state directory refuses.
+
+    The system temp directory would be swept, which loses the session just as surely as not
+    writing it; the per-user application data directory survives.
+    """
+    base = os.environ.get("LOCALAPPDATA") or os.environ.get("APPDATA") or tempfile.gettempdir()
+    folder = Path(base) / "IsotopesAnalyse" / "state-fallback"
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+    except OSError as err:
+        logger.warning("Could not create the fallback state folder %s: %s", folder, err)
+        return Path(tempfile.gettempdir()) / f"{path.name}.isotopes-fallback"
+    return folder / path.name
 
 
 def atomic_write_json(path: Path, data: dict[str, Any]) -> None:
@@ -69,6 +80,11 @@ def atomic_write_json(path: Path, data: dict[str, Any]) -> None:
     too) - the payload is written to the system temp directory and the location is reported
     once, so a session is not lost silently and the log is not flooded every autosave.
     """
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+    except OSError as err:
+        logger.warning("Could not ensure the state directory %s: %s", path.parent, err)
+
     last_error: Exception | None = None
     for attempt in range(_WRITE_ATTEMPTS):
         tmp_path = _temp_path(path, attempt)

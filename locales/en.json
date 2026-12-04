@@ -715,7 +715,6 @@
   "Preset shape set": "Preset shape set",
   "Color…": "Color…",
   "Down": "Down",
-  "Inline Legend Style": "Inline Legend Style",
   "Mixed": "Mixed",
   "Nudge Legend": "Nudge Legend",
   "Nudge Step": "Nudge Step",
@@ -1048,5 +1047,6 @@
   "Nothing to redo.": "Nothing to redo.",
   "Legend in the figure": "Legend in the figure",
   "Not drawn": "Not drawn",
-  "The legend inside the plot is set in the export preview, where you can see it.": "The legend inside the plot is set in the export preview, where you can see it."
+  "The legend inside the plot is set in the export preview, where you can see it.": "The legend inside the plot is set in the export preview, where you can see it.",
+  "Group Style": "Group Style"
 }

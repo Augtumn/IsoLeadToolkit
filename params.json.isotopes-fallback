@@ -1,12 +1,61 @@
 {
-  "data_cols": [
+  "file_path": "C:/Users/15817/Downloads/12520_2026_2429_MOESM1_ESM.xlsx",
+  "umap_params": {
+    "n_neighbors": 10,
+    "min_dist": 0.1,
+    "random_state": 42,
+    "n_components": 2
+  },
+  "parent_groups": {},
+  "last_group_col": "Site",
+  "render_mode": "PB_EVOL_76",
+  "plot_panel_legends": {},
+  "group_decomposition": {
+    "\u001fbase_column": "Site",
+    "A": "206Pb/204Pb"
+  },
+  "selected_2d_cols": [
     "207Pb/204Pb",
-    "206Pb/204Pb",
     "208Pb/204Pb"
   ],
-  "silverquest_params": {},
-  "last_group_col": "Site",
-  "language": "zh",
+  "tsne_params": {
+    "perplexity": 30,
+    "learning_rate": 200,
+    "random_state": 42,
+    "n_components": 2
+  },
+  "selected_3d_cols": [],
+  "algorithm": "tSNE",
+  "parent_shape_map": {},
+  "v1v2_params": {
+    "a": 0.0,
+    "b": 2.0367,
+    "c": -6.143,
+    "scale": 1.0
+  },
+  "pca_params": {
+    "random_state": 42,
+    "n_components": 2
+  },
+  "tooltip_columns": [
+    "Lab No.",
+    "Discovery site",
+    "Period"
+  ],
+  "group_cols": [
+    "Site"
+  ],
+  "robust_pca_params": {
+    "random_state": 42,
+    "n_components": 2,
+    "support_fraction": 0.75
+  },
+  "plot_panels": [],
+  "data_cols": [
+    "207Pb/204Pb",
+    "208Pb/204Pb",
+    "206Pb/204Pb"
+  ],
   "ml_params": {
     "min_region_samples": 5,
     "dbscan_min_region_samples": 20,
@@ -30,63 +79,11 @@
     },
     "predict_threshold": 0.9
   },
-  "v1v2_params": {
-    "a": 0.0,
-    "b": 2.0367,
-    "c": -6.143,
-    "scale": 1.0
-  },
-  "sheet_name": "Sheet1",
   "point_size": 60,
-  "selected_3d_cols": [],
-  "tsne_params": {
-    "perplexity": 30,
-    "learning_rate": 200,
-    "random_state": 42,
-    "n_components": 2
-  },
-  "umap_params": {
-    "n_neighbors": 10,
-    "min_dist": 0.1,
-    "random_state": 42,
-    "n_components": 2
-  },
-  "algorithm": "tSNE",
-  "parent_shape_map": {},
-  "selected_2d_cols": [
-    "207Pb/204Pb",
-    "206Pb/204Pb"
-  ],
-  "plot_panel_legends": {},
-  "render_mode": "PB_EVOL_76",
-  "group_cols": [
-    "Site"
-  ],
-  "parent_groups": {},
-  "plot_panels": [
-    "PB_EVOL_76",
-    "PB_EVOL_86"
-  ],
-  "tooltip_columns": [
-    "Lab No.",
-    "Discovery site",
-    "Period"
-  ],
-  "file_path": "C:/Users/15817/Downloads/12520_2026_2429_MOESM1_ESM.xlsx",
-  "robust_pca_params": {
-    "random_state": 42,
-    "n_components": 2,
-    "support_fraction": 0.75
-  },
-  "pca_params": {
-    "random_state": 42,
-    "n_components": 2
-  },
-  "group_decomposition": {
-    "\u001fbase_column": "Site",
-    "A": "206Pb/204Pb"
-  },
+  "sheet_name": "Sheet1",
   "ui_theme": "Modern Light",
+  "language": "zh",
+  "silverquest_params": {},
   "session_version": 2,
-  "saved_at": "2026-12-04T13:36:55"
+  "saved_at": "2026-12-04T13:52:19"
 }

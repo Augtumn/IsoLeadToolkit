@@ -338,12 +338,39 @@ class ExportPreviewDialogMixin:
             # The in-figure legend belongs to the exported figure: its position is chosen here,
             # where the preview shows the result, and it is written through the gateway so the
             # export render (which runs in the export scope) picks it up.
+            legend_position_combo = _controls.legend_position_combo
+
             def _apply_legend_position(_index: int = 0) -> None:
-                location = str(controls.legend_position_combo.currentData() or "")
+                location = str(legend_position_combo.currentData() or "")
                 state_gateway.set_legend_position(location or None)
                 _schedule_refresh()
 
-            controls.legend_position_combo.currentIndexChanged.connect(_apply_legend_position)
+            legend_position_combo.currentIndexChanged.connect(_apply_legend_position)
+
+            def _apply_legend_columns(value: int = 0) -> None:
+                state_gateway.set_legend_columns(int(value))
+                _schedule_refresh()
+
+            _controls.legend_columns_spin.valueChanged.connect(_apply_legend_columns)
+
+            def _nudge(dx: float, dy: float) -> None:
+                step = float(_controls.legend_step_spin.value())
+                current = app_state.legend_offset or (0.0, 0.0)
+                try:
+                    offset = (float(current[0]) + dx * step, float(current[1]) + dy * step)
+                except Exception as err:
+                    logger.warning("Could not read the legend offset (%s); starting from zero", err)
+                    offset = (dx * step, dy * step)
+                state_gateway.set_legend_offset(offset)
+                _schedule_refresh()
+
+            for _key, (_dx, _dy) in (
+                ("up", (0.0, 1.0)), ("down", (0.0, -1.0)),
+                ("left", (-1.0, 0.0)), ("right", (1.0, 0.0)),
+            ):
+                _controls.nudge_buttons[_key].clicked.connect(
+                    lambda checked=False, dx=_dx, dy=_dy: _nudge(dx, dy)
+                )
 
             _wire_pair(ps_slider, ps_spin, 'point_size')
             _wire_pair(lms_slider, lms_spin, 'legend_marker_size')

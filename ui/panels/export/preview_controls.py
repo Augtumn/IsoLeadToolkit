@@ -15,6 +15,7 @@ from PyQt5.QtWidgets import (
     QScrollArea,
     QSlider,
     QSpinBox,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -141,6 +142,45 @@ class ExportPreviewControlsMixin:
             )
         )
         row5.addWidget(legend_position_combo)
+
+        row5.addSpacing(12)
+        legend_columns_label = QLabel(translate("Legend Columns"))
+        legend_columns_label.setProperty('translate_key', 'Legend Columns')
+        row5.addWidget(legend_columns_label)
+        legend_columns_spin = QSpinBox()
+        legend_columns_spin.setRange(0, 5)
+        legend_columns_spin.setSpecialValueText(translate("Auto"))
+        legend_columns_spin.setValue(int(app_state.legend_columns or 0))
+        legend_columns_spin.setKeyboardTracking(False)
+        row5.addWidget(legend_columns_spin)
+
+        row5.addSpacing(12)
+        nudge_label = QLabel(translate("Nudge Legend"))
+        nudge_label.setProperty('translate_key', 'Nudge Legend')
+        row5.addWidget(nudge_label)
+        nudge_step_label = QLabel(translate("Nudge Step"))
+        nudge_step_label.setProperty('translate_key', 'Nudge Step')
+        row5.addWidget(nudge_step_label)
+        legend_step_spin = QDoubleSpinBox()
+        legend_step_spin.setRange(0.001, 0.5)
+        legend_step_spin.setDecimals(3)
+        legend_step_spin.setSingleStep(0.005)
+        legend_step_spin.setValue(float(app_state.legend_nudge_step))
+        row5.addWidget(legend_step_spin)
+        nudge_buttons = {}
+        for key, text, tooltip_key in (
+            ("up", "↑", "Nudge legend up"),
+            ("down", "↓", "Nudge legend down"),
+            ("left", "←", "Nudge legend left"),
+            ("right", "→", "Nudge legend right"),
+        ):
+            button = QToolButton()
+            button.setText(text)
+            button.setToolTip(translate(tooltip_key))
+            button.setFixedSize(28, 26)
+            nudge_buttons[key] = button
+            row5.addWidget(button)
+
         row5.addStretch()
         control_layout.addLayout(row5)
 
@@ -167,4 +207,7 @@ class ExportPreviewControlsMixin:
             tit_spin=tit_spin,
             transparent_check=transparent_check,
             legend_position_combo=legend_position_combo,
+            legend_columns_spin=legend_columns_spin,
+            legend_step_spin=legend_step_spin,
+            nudge_buttons=nudge_buttons,
         )

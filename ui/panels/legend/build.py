@@ -33,10 +33,7 @@ from core.legend_state import wants_inline_legend
 #: Methods this class expects from the classes it is composed with
 #: (explicit interface, UI review item I).
 REQUIRES_LegendBuildMixin = (
-    "_debounce",
     "_ensure_marker_shape_map",
-    "_nudge_legend",
-    "_on_legend_columns_change",
     "_on_legend_outside_position_change",
     "_populate_base_shape_combo",
     "_populate_palette_combo",
@@ -47,15 +44,11 @@ REQUIRES_LegendBuildMixin = (
 #: Every widget this panel builds, with its fallback. One table instead of one assignment per line:
 #: the set is visible in one place and a reset cannot forget a member.
 _WIDGET_DEFAULTS: dict[str, object] = {
-    'legend_inside_buttons': dict,
     'legend_outside_buttons': dict,
-    'legend_columns_spin': None,
-    'legend_step_spin': None,
     'auto_palette_combo': None,
     'auto_shape_set_combo': None,
     'auto_base_shape_combo': None,
     'auto_style_btn': None,
-    'legend_nudge_step': 0.02,
     '_last_palette_name': None,
 }
 
@@ -94,7 +87,6 @@ class LegendBuildMixin:
         outer_grid.setHorizontalSpacing(6)
         outer_grid.setVerticalSpacing(6)
 
-        self.legend_inside_buttons = {}
         self.legend_outside_buttons = {}
 
         # The in-plot legend belongs to the exported figure: on screen the panel below IS the
@@ -153,37 +145,9 @@ class LegendBuildMixin:
         position_group.setLayout(position_layout)
         BasePanel.add_group_page(section_toolbox, position_group, 'Legend Position')
 
-        style_group = QGroupBox(translate("Inline Legend Style"))
-        style_group.setProperty('translate_key', 'Inline Legend Style')
+        style_group = QGroupBox(translate("Group Style"))
+        style_group.setProperty('translate_key', 'Group Style')
         style_layout = QVBoxLayout()
-
-        columns_row = QHBoxLayout()
-        columns_label = QLabel(translate("Legend Columns"))
-        columns_label.setProperty('translate_key', 'Legend Columns')
-        columns_row.addWidget(columns_label)
-        self.legend_columns_spin = QSpinBox()
-        self.legend_columns_spin.setRange(0, 5)
-        self.legend_columns_spin.setSpecialValueText(translate("Auto"))
-        self.legend_columns_spin.setValue(app_state.legend_columns)
-        # Full re-render on every spin tick is expensive; debounce like the
-        # data panel's slider callbacks.
-        self.legend_columns_spin.setKeyboardTracking(False)
-        self.legend_columns_spin.valueChanged.connect(self._schedule_legend_columns_change)
-        columns_row.addWidget(self.legend_columns_spin)
-        style_layout.addLayout(columns_row)
-
-        step_row = QHBoxLayout()
-        step_label = QLabel(translate("Nudge Step"))
-        step_label.setProperty('translate_key', 'Nudge Step')
-        step_row.addWidget(step_label)
-        self.legend_step_spin = QDoubleSpinBox()
-        self.legend_step_spin.setRange(0.001, 0.5)
-        self.legend_step_spin.setDecimals(3)
-        self.legend_step_spin.setSingleStep(0.005)
-        self.legend_step_spin.setValue(float(app_state.legend_nudge_step))
-        self.legend_step_spin.valueChanged.connect(self._on_nudge_step_change)
-        step_row.addWidget(self.legend_step_spin)
-        style_layout.addLayout(step_row)
 
         self.legend_apply_all_check = QCheckBox(translate("Apply legend changes to all panels"))
         self.legend_apply_all_check.setProperty(
@@ -193,43 +157,8 @@ class LegendBuildMixin:
         self.legend_apply_all_check.toggled.connect(set_legend_applies_to_all_panels)
         style_layout.addWidget(self.legend_apply_all_check)
 
-        nudge_label = QLabel(translate("Nudge Legend"))
-        nudge_label.setProperty('translate_key', 'Nudge Legend')
-        style_layout.addWidget(nudge_label)
-
-        nudge_grid = QGridLayout()
-        nudge_grid.setHorizontalSpacing(6)
-        nudge_grid.setVerticalSpacing(6)
-
-        up_btn = QToolButton()
-        up_btn.setText("↑")
-        up_btn.setToolTip(translate("Nudge legend up"))
-        up_btn.setFixedSize(32, 28)
-        up_btn.clicked.connect(lambda checked=False: self._nudge_legend(0.0, self.legend_nudge_step))
-
-        down_btn = QToolButton()
-        down_btn.setText("↓")
-        down_btn.setToolTip(translate("Nudge legend down"))
-        down_btn.setFixedSize(32, 28)
-        down_btn.clicked.connect(lambda checked=False: self._nudge_legend(0.0, -self.legend_nudge_step))
-
-        left_btn = QToolButton()
-        left_btn.setText("←")
-        left_btn.setToolTip(translate("Nudge legend left"))
-        left_btn.setFixedSize(32, 28)
-        left_btn.clicked.connect(lambda checked=False: self._nudge_legend(-self.legend_nudge_step, 0.0))
-
-        right_btn = QToolButton()
-        right_btn.setText("→")
-        right_btn.setToolTip(translate("Nudge legend right"))
-        right_btn.setFixedSize(32, 28)
-        right_btn.clicked.connect(lambda checked=False: self._nudge_legend(self.legend_nudge_step, 0.0))
-
-        nudge_grid.addWidget(up_btn, 0, 1)
-        nudge_grid.addWidget(left_btn, 1, 0)
-        nudge_grid.addWidget(right_btn, 1, 2)
-        nudge_grid.addWidget(down_btn, 2, 1)
-        style_layout.addLayout(nudge_grid)
+        # Columns and nudge belong to the in-plot legend, which is an export concern; they are
+        # set in the export preview, where the result is visible.
 
         auto_palette_row = QHBoxLayout()
         auto_palette_label = QLabel(translate("Color Scale"))
@@ -289,25 +218,14 @@ class LegendBuildMixin:
         style_layout.addWidget(auto_btn)
 
         style_group.setLayout(style_layout)
-        BasePanel.add_group_page(section_toolbox, style_group, 'Inline Legend Style')
+        BasePanel.add_group_page(section_toolbox, style_group, 'Group Style')
 
         self._restore_toolbox_state(section_toolbox, 'legend')
-        self.legend_nudge_step = float(app_state.legend_nudge_step)
 
         layout.addWidget(section_toolbox)
         layout.addStretch()
         self._is_initialized = True
         return widget
-
-    def _schedule_legend_columns_change(self, _value=None):
-        """Debounced legend-columns update (full re-render)."""
-        self._debounce(
-            "legend_columns",
-            lambda: self._on_legend_columns_change(self.legend_columns_spin.value()),
-            300,
-        )
-
-    # ------ 位置 ------
 
     def _set_legend_inside_position_button(self, location):
         buttons = (self.legend_inside_buttons or {})
