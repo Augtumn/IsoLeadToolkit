@@ -70,6 +70,25 @@ class PreviewCanvasHost(QWidget):
             return
         self._update_status(scale)
 
+    def set_export_size(self, width_px: int, height_px: int) -> None:
+        """Tell the pane what the file will be; it refits and restates the size."""
+        self._width_px = max(1, int(width_px))
+        self._height_px = max(1, int(height_px))
+        self._fit()
+
+    def replace_toolbar(self, toolbar: Any) -> None:
+        """Swap the toolbar in place, keeping its position above the canvas."""
+        layout = self.layout()
+        if layout is None:
+            return
+        old = self.toolbar
+        if old is not None:
+            layout.removeWidget(old)
+            old.setParent(None)
+            old.deleteLater()
+        self.toolbar = toolbar
+        layout.insertWidget(0, toolbar)
+
     def _update_status(self, scale: float) -> None:
         self.status.setText(
             translate("{width} x {height} px  ·  shown at {percent}%").format(

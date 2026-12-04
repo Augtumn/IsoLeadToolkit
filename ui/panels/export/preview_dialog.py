@@ -233,6 +233,7 @@ class ExportPreviewDialogMixin:
                 'main_ax': main_preview_ax,
                 'axis_callbacks': [],
                 'canvas_callbacks': [],
+                'canvas_host': canvas_host,
                 'debounce_timer': QTimer(dialog),
                 'refreshing': False,
                 'legend_spec': state_legend,
@@ -306,8 +307,10 @@ class ExportPreviewDialogMixin:
 
                     # Update canvas size to match new figure (use the capped
                     # preview DPI so huge requested values do not allocate a
-                    # multi-thousand-pixel canvas widget).
-                    new_w = int(round(float(effective_profile['figsize'][0]) * preview_dpi))
+                    # multi-thousand-pixel canvas widget). A double panel is twice as wide,
+                    # so the pane has to know the real size or it reports the single one.
+                    width_factor = 2.0 if str(state.get('layout', 'single')) == 'double' else 1.0
+                    new_w = int(round(float(effective_profile['figsize'][0]) * width_factor * preview_dpi))
                     new_h = int(round(float(effective_profile['figsize'][1]) * preview_dpi))
                     state['canvas'].figure = new_fig
                     # Keep the reverse reference so code reaching the canvas
@@ -316,7 +319,11 @@ class ExportPreviewDialogMixin:
                         new_fig.canvas = state['canvas']
                     except Exception as err:
                         logger.warning("_do_refresh failed: %s", err)
-                    state['canvas'].setFixedSize(new_w, new_h)
+                    host = state.get('canvas_host')
+                    if host is not None:
+                        host.set_export_size(new_w, new_h)
+                    else:
+                        state['canvas'].setFixedSize(new_w, new_h)
 
                     # Re-register overlay label callbacks
                     if new_ax is not None:
@@ -335,17 +342,17 @@ class ExportPreviewDialogMixin:
                     _refresh_labels_preview()
                     state['canvas'].draw_idle()
 
-                    # Replace toolbar to keep it connected to the new figure
-                    if state['toolbar'] is not None:
-                        try:
-                            main_layout.removeWidget(state['toolbar'])
-                            state['toolbar'].setParent(None)
-                            state['toolbar'].deleteLater()
-                        except Exception as err:
-                            logger.warning("_do_refresh failed: %s", err)
-                    state['toolbar'] = NavigationToolbar2QT(state['canvas'], dialog)
-                    _hide_inert_subplot_action(state['toolbar'])
-                    main_layout.insertWidget(1, state['toolbar'])  # after control_widget
+                    # Replace the toolbar so it stays connected to the new figure. The pane owns
+                    # it now - re-inserting it into the dialog layout was the old stacked layout
+                    # and put the toolbar at the bottom of the window.
+                    host = state.get('canvas_host')
+                    if host is not None:
+                        host.replace_toolbar(NavigationToolbar2QT(state['canvas'], dialog))
+                        state['toolbar'] = host.toolbar
+                        _hide_inert_subplot_action(state['toolbar'])
+                    else:
+                        state['toolbar'] = NavigationToolbar2QT(state['canvas'], dialog)
+                        _hide_inert_subplot_action(state['toolbar'])
                 except Exception as err:
                     logger.warning("Preview re-render failed: %s", err)
                 finally:
