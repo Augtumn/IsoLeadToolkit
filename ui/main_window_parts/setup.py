@@ -396,12 +396,11 @@ class MainWindowSetupMixin:
     def _apply_legend_panel_layout(self):
         try:
             # The docked panel is the screen''s legend and is always shown; the outside/inside
-            # distinction went away with the in-plot legend.
-            is_outside = True
+            # distinction went away with the in-plot legend, so the cached state is just that.
             if not self.legend_splitter is not None:
                 return
 
-            layout_state = (location_key, is_outside)
+            layout_state = "docked"
             if self._legend_layout_state == layout_state:
                 return
             # Record the state here, not at the end: the "inside" branch below

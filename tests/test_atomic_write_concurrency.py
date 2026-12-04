@@ -75,6 +75,8 @@ def test_every_retry_uses_a_new_temp_name(monkeypatch, tmp_path) -> None:
 
     monkeypatch.setattr("builtins.open", _open)
     atomic._unwritable_reported.clear()
+    atomic._probe_results.clear()
+    atomic._fallback_choice.clear()
     target = tmp_path / "params.json"
 
     atomic.atomic_write_json(target, {"a": 1})
@@ -103,13 +105,16 @@ def test_an_unwritable_directory_keeps_the_payload_elsewhere(monkeypatch, tmp_pa
     )
     monkeypatch.setattr(atomic, "_writable", lambda target: True)
     atomic._unwritable_reported.clear()
+    atomic._probe_results.clear()
+    atomic._fallback_choice.clear()
 
     atomic.atomic_write_json(tmp_path / "params.json", {"a": 2})
 
     assert json.loads((tmp_path / "fallback.json").read_text(encoding="utf-8")) == {"a": 2}
     assert "refuses writes" in caplog.text
 
-    # Reported once: the autosave hook must not repeat it every thirty seconds.
+    # The directory is not probed a second time: that is what made the log unreadable.
     caplog.clear()
     atomic.atomic_write_json(tmp_path / "params.json", {"a": 3})
+    assert "Not a writable destination" not in caplog.text
     assert "refuses writes" not in caplog.text

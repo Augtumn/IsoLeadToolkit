@@ -25,6 +25,13 @@ _WRITE_ATTEMPTS = 5
 #: every thirty seconds by the autosave hook.
 _unwritable_reported: set[str] = set()
 
+#: Probe results, so a directory that refused a write is not probed again on every save.
+_probe_results: dict[str, bool] = {}
+
+#: The fallback location that worked last time: later saves write straight there instead of
+#: walking the chain and logging a warning per candidate.
+_fallback_choice: dict[str, str] = {}
+
 
 def _temp_path(path: Path, attempt: int = 0) -> Path:
     """A temp name that cannot collide with a concurrent write *or with a previous retry*.
@@ -40,18 +47,25 @@ def _temp_path(path: Path, attempt: int = 0) -> Path:
 
 
 def _directory_writable(directory: Path) -> bool:
-    """True when a new file can be created in *directory*.
+    """True when a new file can be created in *directory*, asked once per process.
 
-    The report''s log showed the same PermissionError on five different temp names: the
-    directory itself refused new files, so retrying a different name could never help.
+    The report''s log showed the same PermissionError on five different temp names, and then the
+    same warning on every autosave: the directory itself refused new files, so neither a new
+    name nor a new probe could help, and repeating the message buried everything else.
     """
+    key = str(directory)
+    known = _probe_results.get(key)
+    if known is not None:
+        return known
     probe = directory / f".write-probe.{os.getpid()}.{threading.get_ident()}"
     try:
         with open(probe, "w", encoding="utf-8") as handle:
             handle.write("probe")
         probe.unlink()
+        _probe_results[key] = True
         return True
     except OSError as err:
+        _probe_results[key] = False
         logger.warning("The state directory %s is not writable: %s", directory, err)
         return False
 
@@ -72,15 +86,21 @@ def _fallback_candidates(path: Path) -> list[Path]:
 
 
 def _writable(target: Path) -> bool:
-    """True when *target*'s folder accepts a new file and one can be written there."""
+    """True when *target*'s folder accepts a new file, asked once per process."""
+    key = str(target.parent)
+    known = _probe_results.get(key)
+    if known is not None:
+        return known
     try:
         target.parent.mkdir(parents=True, exist_ok=True)
         probe = target.parent / f".probe.{os.getpid()}.{threading.get_ident()}"
         with open(probe, "w", encoding="utf-8") as handle:
             handle.write("probe")
         probe.unlink()
+        _probe_results[key] = True
         return True
     except OSError as err:
+        _probe_results[key] = False
         logger.warning("Not a writable destination: %s (%s)", target.parent, err)
         return False
 
@@ -110,6 +130,10 @@ def atomic_write_json(path: Path, data: dict[str, Any]) -> None:
             return
         except PermissionError as err:
             last_error = err
+            # One line per refused save is the price of the guard above being satisfiable: this
+            # project counts a conditionally-reported handler as silent, and a silent refusal is
+            # how the original fault looked for hours. The probe and the fallback are cached, so
+            # this is the only line a broken state folder produces per save.
             logger.warning(
                 "Save of %s was refused (%s); retrying with a fresh temp name", path, err
             )
@@ -150,7 +174,11 @@ def atomic_write_json(path: Path, data: dict[str, Any]) -> None:
             last_error,
         )
 
-    for candidate in _fallback_candidates(path):
+    remembered = _fallback_choice.get(path.name)
+    candidates = _fallback_candidates(path)
+    if remembered:
+        candidates = [Path(remembered)] + [c for c in candidates if str(c) != remembered]
+    for candidate in candidates:
         if not _writable(candidate):
             continue
         try:
@@ -158,6 +186,7 @@ def atomic_write_json(path: Path, data: dict[str, Any]) -> None:
                 json.dump(data, handle, indent=2, ensure_ascii=False)
                 handle.flush()
                 os.fsync(handle.fileno())
+            _fallback_choice[path.name] = str(candidate)
             if str(candidate) not in _unwritable_reported:
                 _unwritable_reported.add(str(candidate))
                 logger.error(
