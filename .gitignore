@@ -50,3 +50,8 @@ ISOCHRON_FIX.md
 # Runtime state written by the persistence fallback chain
 IsotopesAnalyse-state/
 .isotopes-state-fallback/
+
+# Scratch probes and grabbed screenshots from local investigation
+_probe*.py
+_probe_out.txt
+_preview_check*.png
