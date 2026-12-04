@@ -186,8 +186,8 @@ class ExportPreviewControlsMixin:
         row5.addStretch()
         control_layout.addLayout(row5)
 
-        main_layout.addWidget(control_widget)
         return SimpleNamespace(
+            widget=control_widget,
             dpi_slider=dpi_slider,
             dpi_spin=dpi_spin,
             format_combo=format_combo,

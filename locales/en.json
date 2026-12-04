@@ -1048,5 +1048,6 @@
   "Legend in the figure": "Legend in the figure",
   "Not drawn": "Not drawn",
   "The legend inside the plot is set in the export preview, where you can see it.": "The legend inside the plot is set in the export preview, where you can see it.",
-  "Group Style": "Group Style"
+  "Group Style": "Group Style",
+  "{width} x {height} px  ·  shown at {percent}%": "{width} x {height} px  ·  shown at {percent}%"
 }

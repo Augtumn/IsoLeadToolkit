@@ -160,19 +160,39 @@ class ExportPreviewDialogMixin:
             )
             quality_row.addWidget(white_background_check)
             quality_row.addStretch()
-            main_layout.addLayout(quality_row)
+            quality_panel = QWidget()
+            quality_panel.setLayout(quality_row)
 
-            # ── Canvas and toolbar ─────────────────────────────────
+            # ── Preview pane on the left, controls in a scrolling column on the right ──
+            # Controls used to stack above the figure, so every added one squeezed the picture.
+            from ui.panels.export.preview_canvas import PreviewCanvasHost
+
             canvas = FigureCanvasQTAgg(preview_fig)
-            canvas.setFixedSize(preview_width_px, preview_height_px)
             toolbar = NavigationToolbar2QT(canvas, dialog)
             _hide_inert_subplot_action(toolbar)
-            main_layout.addWidget(toolbar)
+            canvas_host = PreviewCanvasHost(
+                canvas, toolbar, preview_width_px, preview_height_px, dialog
+            )
 
-            scroll_area = QScrollArea(dialog)
-            scroll_area.setWidget(canvas)
-            scroll_area.setWidgetResizable(False)
-            main_layout.addWidget(scroll_area)
+            controls_column = QWidget(dialog)
+            column_layout = QVBoxLayout(controls_column)
+            column_layout.setContentsMargins(4, 4, 4, 4)
+            column_layout.setSpacing(6)
+            column_layout.addWidget(_controls.widget)
+            column_layout.addWidget(quality_panel)
+            column_layout.addStretch()
+
+            column_scroll = QScrollArea(dialog)
+            column_scroll.setWidget(controls_column)
+            column_scroll.setWidgetResizable(True)
+            column_scroll.setMinimumWidth(340)
+            column_scroll.setMaximumWidth(420)
+            column_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+
+            body = QHBoxLayout()
+            body.addWidget(canvas_host, 1)
+            body.addWidget(column_scroll, 0)
+            main_layout.addLayout(body, 1)
 
             main_preview_ax = preview_fig.axes[0] if preview_fig.axes else None
 
