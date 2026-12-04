@@ -37,7 +37,6 @@ REQUIRES_LegendBuildMixin = (
     "_ensure_marker_shape_map",
     "_nudge_legend",
     "_on_legend_columns_change",
-    "_on_legend_inside_position_change",
     "_on_legend_outside_position_change",
     "_populate_base_shape_combo",
     "_populate_palette_combo",
@@ -98,36 +97,14 @@ class LegendBuildMixin:
         self.legend_inside_buttons = {}
         self.legend_outside_buttons = {}
 
-        # matplotlib accepts only the lowercase location names, so that is what the state
-        # stores; the readable form is the button's tooltip. Storing 'Upper left' made every
-        # inside-position button raise "'Upper left' is not a valid value for loc".
-        grid_positions = [
-            (0, 0, 'upper left', 'Upper left', 'NW'),
-            (0, 1, 'upper center', 'Upper center', 'N'),
-            (0, 2, 'upper right', 'Upper right', 'NE'),
-            (1, 0, 'center left', 'Center left', 'W'),
-            (1, 1, 'center', 'Center', 'C'),
-            (1, 2, 'center right', 'Center right', 'E'),
-            (2, 0, 'lower left', 'Lower left', 'SW'),
-            (2, 1, 'lower center', 'Lower center', 'S'),
-            (2, 2, 'lower right', 'Lower right', 'SE'),
-        ]
-
-        for row, col, location, label_key, label in grid_positions:
-            btn = QToolButton()
-            btn.setText(label)
-            btn.setToolTip(
-                translate("Place the legend inside the plot area: {position}.").format(
-                    position=translate(label_key)
-                )
-            )
-            btn.setCheckable(True)
-            btn.setFixedSize(40, 32)
-            btn.clicked.connect(
-                lambda checked=False, loc=location: self._on_legend_inside_position_change(loc)
-            )
-            self.legend_inside_buttons[location] = btn
-            position_grid.addWidget(btn, row, col)
+        # The in-plot legend belongs to the exported figure: on screen the panel below IS the
+        # legend, so its position is chosen in the export preview, where the result is visible.
+        inside_hint = QLabel(
+            translate("The legend inside the plot is set in the export preview, where you can see it.")
+        )
+        inside_hint.setWordWrap(True)
+        inside_hint.setProperty('translate_key', 'The legend inside the plot is set in the export preview, where you can see it.')
+        position_grid.addWidget(inside_hint, 0, 0, 1, 3)
 
         for key, text, tooltip_key, row, col, align in [
             (
@@ -159,20 +136,18 @@ class LegendBuildMixin:
         if outside_location and not wants_docked_legend(outside_location):
             outside_location = None
 
-        if inside_location not in self.legend_inside_buttons:
-            inside_location = None
+        # The in-plot position is not this panel's to validate any more: the export preview
+        # owns it, and clearing it here would erase the position chosen for a figure every
+        # time the legend panel was rebuilt.
         if outside_location not in self.legend_outside_buttons:
             outside_location = None
 
         # Only write normalized position state when it actually differs:
         # dispatching during panel construction would otherwise fire an
         # unnecessary observer/sync cycle on every build.
-        if app_state.legend_position != inside_location:
-            state_gateway.set_legend_position(inside_location)
         if app_state.legend_location != outside_location:
             state_gateway.set_legend_location(outside_location)
 
-        self._set_legend_inside_position_button(inside_location)
         self._set_legend_outside_position_button(outside_location)
 
         position_group.setLayout(position_layout)

@@ -77,7 +77,10 @@ def render_double_panel(
             # The renderers draw into the mirrored axes, which is how a panel window renders
             # into its own figure; the mirror is pointed at this axes for the duration.
             state_gateway.set_figure_axes(figure, axes)
-            _draw_mode(axes, str(mode), group_col, columns)
+            from .rendering.export_scope import for_export
+
+            with for_export():
+                _draw_mode(axes, str(mode), group_col, columns)
             legend = axes.get_legend()
             if legend is not None:
                 if not handles:

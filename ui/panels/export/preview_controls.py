@@ -115,6 +115,35 @@ class ExportPreviewControlsMixin:
         row4.addStretch()
         control_layout.addLayout(row4)
 
+        # Row 5: where the in-plot legend goes. It belongs to the exported figure - the screen
+        # leaves the legend to its panel - and this is where the result is visible, so the
+        # choice lives here rather than in the legend panel.
+        row5 = QHBoxLayout()
+        legend_position_label = QLabel(translate("Legend in the figure"))
+        legend_position_label.setProperty('translate_key', 'Legend in the figure')
+        row5.addWidget(legend_position_label)
+        legend_position_combo = QComboBox()
+        legend_position_combo.addItem(translate("Not drawn"), "")
+        for _location, _label_key in (
+            ("upper left", "Upper left"), ("upper center", "Upper center"),
+            ("upper right", "Upper right"), ("center left", "Center left"),
+            ("center", "Center"), ("center right", "Center right"),
+            ("lower left", "Lower left"), ("lower center", "Lower center"),
+            ("lower right", "Lower right"),
+        ):
+            legend_position_combo.addItem(translate(_label_key), _location)
+        current_position = str(app_state.legend_position or "").strip().lower()
+        position_index = legend_position_combo.findData(current_position)
+        legend_position_combo.setCurrentIndex(position_index if position_index >= 0 else 0)
+        legend_position_combo.setToolTip(
+            translate("Place the legend inside the plot area: {position}.").format(
+                position=legend_position_combo.currentText()
+            )
+        )
+        row5.addWidget(legend_position_combo)
+        row5.addStretch()
+        control_layout.addLayout(row5)
+
         main_layout.addWidget(control_widget)
         return SimpleNamespace(
             dpi_slider=dpi_slider,
@@ -137,4 +166,5 @@ class ExportPreviewControlsMixin:
             tit_slider=tit_slider,
             tit_spin=tit_spin,
             transparent_check=transparent_check,
+            legend_position_combo=legend_position_combo,
         )

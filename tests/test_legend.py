@@ -552,6 +552,10 @@ def test_inline_legend_renders_when_parents_merge_below_cap(monkeypatch) -> None
         monkeypatch.setattr(legend_common, "_legend_columns_for_layout", lambda *a, **k: 2)
         monkeypatch.setattr(legend_common, "_legend_layout_config", lambda *a, **k: ("upper right", None, None, None))
         monkeypatch.setattr(legend_common, "_style_legend", lambda *a, **k: None)
+        # The in-plot legend is drawn for a file only; on screen the legend panel is the legend.
+        import visualization.plotting.rendering.export_scope as export_scope
+
+        monkeypatch.setattr(export_scope, "in_export_render", lambda: True)
         monkeypatch.setattr(legend_common, "state_gateway", type("G", (), {
             "set_legend_snapshot": staticmethod(lambda *a, **k: None),
         })())

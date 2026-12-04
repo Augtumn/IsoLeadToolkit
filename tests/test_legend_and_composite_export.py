@@ -15,6 +15,7 @@ from matplotlib.backends.backend_agg import FigureCanvasAgg as FigureCanvas
 
 from core import app_state, state_gateway
 from visualization.plotting.panel_export import render_double_panel
+from visualization.plotting.rendering.export_scope import for_export
 
 
 @pytest.fixture(autouse=True)
@@ -52,38 +53,41 @@ def _prepare(mode: str = "PB_EVOL_76") -> None:
     state_gateway.set_render_mode(mode)
 
 
-def test_the_legend_panel_switches_the_in_plot_legend_on(qapp) -> None:
-    """The position is the panel's decision: unset means no in-plot legend, and it is not
-    overridden - a legend the panel could not switch off is what the owner reported."""
+def test_the_in_plot_legend_is_for_the_file_only(qapp) -> None:
+    """On screen the legend panel is the legend; the in-plot one is drawn for a file.
+
+    The owner's report was a legend the panel could not switch off, and then the conclusion
+    that the in-plot legend only matters in an export. The position is chosen in the export
+    preview, and only an export render honours it.
+    """
     _prepare()
-    assert app_state.legend_position is None, "the panel starts with no in-plot legend"
-
-    figure = Figure(figsize=(5, 4), dpi=100, constrained_layout=True)
-    FigureCanvas(figure)
+    state_gateway.set_render_mode("2D")
     from visualization.plotting.core import _add_axes
-
-    state_gateway.set_figure_axes(figure, _add_axes(figure, "2D", 111))
     from visualization.plotting.rendering.raw.plot2d import plot_2d_data
 
-    plot_2d_data("Site", ["206Pb/204Pb", "207Pb/204Pb"])
-    assert app_state.ax.get_legend() is None, "unset position draws nothing"
+    def _render(*, export: bool) -> None:
+        figure = Figure(figsize=(5, 4), dpi=100, constrained_layout=True)
+        FigureCanvas(figure)
+        state_gateway.set_figure_axes(figure, _add_axes(figure, "2D", 111))
+        if export:
+            with for_export():
+                plot_2d_data("Site", ["206Pb/204Pb", "207Pb/204Pb"])
+        else:
+            plot_2d_data("Site", ["206Pb/204Pb", "207Pb/204Pb"])
 
-    # What the legend panel does when its inside-position button is pressed.
+    # No position: nothing anywhere.
+    assert app_state.legend_position is None
+    _render(export=True)
+    assert app_state.ax.get_legend() is None
+
+    # A position, chosen in the export preview: the file gets the legend, the screen does not.
     state_gateway.set_legend_position("upper left")
-    plot_2d_data("Site", ["206Pb/204Pb", "207Pb/204Pb"])
+    _render(export=False)
+    assert app_state.ax.get_legend() is None, "a screen render leaves the legend to the panel"
 
-    figure = Figure(figsize=(5, 4), dpi=100, constrained_layout=True)
-    FigureCanvas(figure)
-    from visualization.plotting.core import _add_axes
-
-    state_gateway.set_figure_axes(figure, _add_axes(figure, "2D", 111))
-    from visualization.plotting.rendering.raw.plot2d import plot_2d_data
-
-    plot_2d_data("Site", ["206Pb/204Pb", "207Pb/204Pb"])
-
+    _render(export=True)
     legend = app_state.ax.get_legend()
-    assert legend is not None, "the display mode says inline, so a legend is drawn"
-    assert len(legend.get_texts()) >= 2
+    assert legend is not None, "an export render draws it"
 
 
 def test_two_panels_each_get_their_own_legend(qapp) -> None:
@@ -100,7 +104,8 @@ def test_two_panels_each_get_their_own_legend(qapp) -> None:
         figure = Figure(figsize=(4, 3), dpi=100, constrained_layout=True)
         FigureCanvas(figure)
         state_gateway.set_figure_axes(figure, _add_axes(figure, "2D", 111))
-        plot_2d_data("Site", ["206Pb/204Pb", "207Pb/204Pb"])
+        with for_export():
+            plot_2d_data("Site", ["206Pb/204Pb", "207Pb/204Pb"])
         legend = app_state.ax.get_legend()
         seen.append(len(legend.get_texts()) if legend is not None else 0)
 

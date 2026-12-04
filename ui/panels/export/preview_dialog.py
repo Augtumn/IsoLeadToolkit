@@ -335,6 +335,16 @@ class ExportPreviewDialogMixin:
                 slider.sliderReleased.connect(lambda: _apply_value(slider.value()))  # apply on release
                 spin.valueChanged.connect(_spin_changed)            # spin: apply immediately
 
+            # The in-figure legend belongs to the exported figure: its position is chosen here,
+            # where the preview shows the result, and it is written through the gateway so the
+            # export render (which runs in the export scope) picks it up.
+            def _apply_legend_position(_index: int = 0) -> None:
+                location = str(controls.legend_position_combo.currentData() or "")
+                state_gateway.set_legend_position(location or None)
+                _schedule_refresh()
+
+            controls.legend_position_combo.currentIndexChanged.connect(_apply_legend_position)
+
             _wire_pair(ps_slider, ps_spin, 'point_size')
             _wire_pair(lms_slider, lms_spin, 'legend_marker_size')
             _wire_pair(ls_slider, ls_spin, 'legend_size')

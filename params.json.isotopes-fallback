@@ -1,0 +1,92 @@
+{
+  "data_cols": [
+    "207Pb/204Pb",
+    "206Pb/204Pb",
+    "208Pb/204Pb"
+  ],
+  "silverquest_params": {},
+  "last_group_col": "Site",
+  "language": "zh",
+  "ml_params": {
+    "min_region_samples": 5,
+    "dbscan_min_region_samples": 20,
+    "dbscan_eps": 0.18,
+    "dbscan_min_samples_ratio": 0.1,
+    "standardize": true,
+    "smote_enabled": true,
+    "smote_k_neighbors": 3,
+    "smote_sampling_strategy": 1.0,
+    "xgb_params": {
+      "n_estimators": 200,
+      "max_depth": 6,
+      "learning_rate": 0.1,
+      "subsample": 0.8,
+      "colsample_bytree": 0.8,
+      "objective": "binary:logistic",
+      "eval_metric": "logloss",
+      "random_state": 42,
+      "n_jobs": 1,
+      "tree_method": "exact"
+    },
+    "predict_threshold": 0.9
+  },
+  "v1v2_params": {
+    "a": 0.0,
+    "b": 2.0367,
+    "c": -6.143,
+    "scale": 1.0
+  },
+  "sheet_name": "Sheet1",
+  "point_size": 60,
+  "selected_3d_cols": [],
+  "tsne_params": {
+    "perplexity": 30,
+    "learning_rate": 200,
+    "random_state": 42,
+    "n_components": 2
+  },
+  "umap_params": {
+    "n_neighbors": 10,
+    "min_dist": 0.1,
+    "random_state": 42,
+    "n_components": 2
+  },
+  "algorithm": "tSNE",
+  "parent_shape_map": {},
+  "selected_2d_cols": [
+    "207Pb/204Pb",
+    "206Pb/204Pb"
+  ],
+  "plot_panel_legends": {},
+  "render_mode": "PB_EVOL_76",
+  "group_cols": [
+    "Site"
+  ],
+  "parent_groups": {},
+  "plot_panels": [
+    "PB_EVOL_76",
+    "PB_EVOL_86"
+  ],
+  "tooltip_columns": [
+    "Lab No.",
+    "Discovery site",
+    "Period"
+  ],
+  "file_path": "C:/Users/15817/Downloads/12520_2026_2429_MOESM1_ESM.xlsx",
+  "robust_pca_params": {
+    "random_state": 42,
+    "n_components": 2,
+    "support_fraction": 0.75
+  },
+  "pca_params": {
+    "random_state": 42,
+    "n_components": 2
+  },
+  "group_decomposition": {
+    "\u001fbase_column": "Site",
+    "A": "206Pb/204Pb"
+  },
+  "ui_theme": "Modern Light",
+  "session_version": 2,
+  "saved_at": "2026-12-04T13:36:55"
+}

@@ -254,7 +254,12 @@ class ExportPanelPrepMixin:
                 if original_has_marginal_axes:
                     state_gateway.set_show_marginal_kde(True)
 
-                render_ok = self._render_current_mode_sync(point_size=point_size_for_export)
+                # The in-plot legend is drawn only for a file, so the export render marks
+                # itself: the screen keeps the legend panel and its plot area.
+                from visualization.plotting.rendering.export_scope import for_export
+
+                with for_export():
+                    render_ok = self._render_current_mode_sync(point_size=point_size_for_export)
                 if not render_ok:
                     raise RuntimeError("Failed to render export figure.")
 

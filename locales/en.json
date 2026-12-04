@@ -1045,5 +1045,8 @@
   "Redo": "Redo",
   "Edit": "Edit",
   "Nothing to undo.": "Nothing to undo.",
-  "Nothing to redo.": "Nothing to redo."
+  "Nothing to redo.": "Nothing to redo.",
+  "Legend in the figure": "Legend in the figure",
+  "Not drawn": "Not drawn",
+  "The legend inside the plot is set in the export preview, where you can see it.": "The legend inside the plot is set in the export preview, where you can see it."
 }

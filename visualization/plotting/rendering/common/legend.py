@@ -225,9 +225,15 @@ def _place_inline_legend(
         )
         return
 
-    # Where the in-plot legend sits is the legend panel's decision and nothing else: an unset
-    # position means "no in-plot legend", which is how the panel hides it. Supplying a default
-    # here made a legend appear that the panel could not switch off.
+    # The in-plot legend is for the file, not for the screen: the legend panel is the screen's
+    # legend (interactive, scrollable, free of plot area) and an exported figure has no panel.
+    from ..export_scope import in_export_render
+
+    if not in_export_render():
+        return
+
+    # Where it sits is the legend panel's decision: an unset position means no legend at all.
+    # Annotated for the reader who wonders why a screen render never reaches this line.
     #
     # The value is normalised to matplotlib's lowercase names *before* it is used, not only
     # before it is tested: a session saved by an older build holds 'Upper left', which is not

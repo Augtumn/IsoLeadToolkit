@@ -1045,5 +1045,8 @@
   "Redo": "重做",
   "Edit": "编辑",
   "Nothing to undo.": "没有可撤销的操作",
-  "Nothing to redo.": "没有可重做的操作"
+  "Nothing to redo.": "没有可重做的操作",
+  "Legend in the figure": "图内图例",
+  "Not drawn": "不绘制",
+  "The legend inside the plot is set in the export preview, where you can see it.": "图内图例在导出预览中设置，那里可以看到效果。"
 }
